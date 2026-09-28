@@ -11,11 +11,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import org.apache.commons.lang3.StringUtils;
-import org.whispersystems.textsecuregcm.identity.IdentityType;
 import org.whispersystems.textsecuregcm.storage.Account;
 import org.whispersystems.textsecuregcm.storage.Device;
 import org.whispersystems.textsecuregcm.storage.MessagesManager;
-import reactor.core.publisher.Mono;
 
 /**
  * Checks if a device may benefit from receiving a push notification
@@ -65,9 +63,9 @@ public class IdleWakeupEligibilityChecker {
     }
 
     if (isShortIdle(device, clock)) {
-      return messagesManager.mayHaveUrgentPersistedMessages(account.getAccountIdentifier(), device);
+      return messagesManager.mayHaveUrgentMessages(account.getAccountIdentifier(), device);
     } else if (isLongIdle(device, clock)) {
-      return messagesManager.mayHavePersistedMessages(account.getAccountIdentifier(), device)
+      return messagesManager.mayHaveMessages(account.getAccountIdentifier(), device)
           .thenApply(mayHavePersistedMessages -> !mayHavePersistedMessages);
     } else {
       return CompletableFuture.completedFuture(false);

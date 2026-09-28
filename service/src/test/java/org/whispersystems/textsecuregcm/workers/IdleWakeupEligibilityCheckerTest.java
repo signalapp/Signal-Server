@@ -49,10 +49,10 @@ public class IdleWakeupEligibilityCheckerTest {
       final boolean mayHaveUrgentMessages,
       final boolean expectEligible) {
 
-    when(messagesManager.mayHavePersistedMessages(account.getAccountIdentifier(), device))
+    when(messagesManager.mayHaveMessages(account.getAccountIdentifier(), device))
         .thenReturn(CompletableFuture.completedFuture(mayHaveMessages));
 
-    when(messagesManager.mayHaveUrgentPersistedMessages(account.getAccountIdentifier(), device))
+    when(messagesManager.mayHaveUrgentMessages(account.getAccountIdentifier(), device))
         .thenReturn(CompletableFuture.completedFuture(mayHaveUrgentMessages));
 
     assertEquals(expectEligible, idleChecker.isDeviceEligible(account, device).join());

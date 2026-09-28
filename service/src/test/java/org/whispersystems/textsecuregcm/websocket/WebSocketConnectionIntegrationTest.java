@@ -50,8 +50,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.whispersystems.textsecuregcm.auth.DisconnectionRequestManager;
 import org.whispersystems.textsecuregcm.configuration.BulkheadConfiguration;
@@ -70,10 +68,7 @@ import org.whispersystems.textsecuregcm.storage.Account;
 import org.whispersystems.textsecuregcm.storage.ClientReleaseManager;
 import org.whispersystems.textsecuregcm.storage.Device;
 import org.whispersystems.textsecuregcm.storage.DynamicConfigurationManager;
-import org.whispersystems.textsecuregcm.storage.DynamoDbExtension;
-import org.whispersystems.textsecuregcm.storage.DynamoDbExtensionSchema.Tables;
 import org.whispersystems.textsecuregcm.storage.FoundationDbClusterExtension;
-import org.whispersystems.textsecuregcm.storage.MessagesDynamoDb;
 import org.whispersystems.textsecuregcm.storage.MessagesManager;
 import org.whispersystems.textsecuregcm.storage.ReportMessageManager;
 import org.whispersystems.textsecuregcm.storage.foundationdb.FoundationDbMessageStore;
@@ -87,9 +82,6 @@ import reactor.core.scheduler.Schedulers;
 
 @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class WebSocketConnectionIntegrationTest {
-
-  @RegisterExtension
-  static final DynamoDbExtension DYNAMO_DB_EXTENSION = new DynamoDbExtension(Tables.MESSAGES);
 
   @RegisterExtension
   static final FoundationDbClusterExtension FOUNDATION_DB_EXTENSION;
@@ -106,7 +98,6 @@ class WebSocketConnectionIntegrationTest {
 
   private ExecutorService sharedExecutorService;
   private FoundationDbMessageStore foundationDbMessageStore;
-  private MessagesDynamoDb messagesDynamoDb;
   private ReportMessageManager reportMessageManager;
   private Account account;
   private Device device;
@@ -125,7 +116,7 @@ class WebSocketConnectionIntegrationTest {
   }
 
   @BeforeEach
-  void setUp() throws Exception {
+  void setUp() {
     sharedExecutorService = Executors.newSingleThreadExecutor();
     messageDeliveryScheduler = Schedulers.newBoundedElastic(10, 10_000, "messageDelivery");
 
@@ -134,9 +125,6 @@ class WebSocketConnectionIntegrationTest {
 
     when(dynamicConfigurationManager.getConfiguration()).thenReturn(new DynamicConfiguration());
 
-    messagesDynamoDb = new MessagesDynamoDb(DYNAMO_DB_EXTENSION.getDynamoDbClient(),
-        DYNAMO_DB_EXTENSION.getDynamoDbAsyncClient(), Tables.MESSAGES.tableName(), Duration.ofDays(7),
-        sharedExecutorService);
     reportMessageManager = mock(ReportMessageManager.class);
     account = mock(Account.class);
     device = mock(Device.class);
@@ -188,16 +176,13 @@ class WebSocketConnectionIntegrationTest {
     presenceRenewalExecutorService.awaitTermination(2, TimeUnit.SECONDS);
   }
 
-  @ParameterizedTest
-  @CsvSource({
-      "207, 173",
-      "323, 0",
-      "0, 221",
-  })
-  void testProcessStoredMessages(final int dynamoDbMessageCount, final int foundationDbMessageCount) {
+  @Test
+  void testProcessStoredMessages() {
+    final int messageCount = 173;
+
     final WebSocketConnection webSocketConnection = new WebSocketConnection(
         mock(ReceiptSender.class),
-        new MessagesManager(messagesDynamoDb, foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
+        new MessagesManager(foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
         new MessageMetrics(),
         mock(PushNotificationManager.class),
         mock(PushNotificationScheduler.class),
@@ -209,28 +194,12 @@ class WebSocketConnectionIntegrationTest {
         mock(DynamicConfigurationManager.class)
     );
 
-    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>(dynamoDbMessageCount + foundationDbMessageCount);
+    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>(messageCount);
 
     assertTimeoutPreemptively(Duration.ofSeconds(15), () -> {
 
-      {
-        final List<MessageProtos.Envelope> persistedMessages = new ArrayList<>(dynamoDbMessageCount);
-
-        for (int i = 0; i < dynamoDbMessageCount; i++) {
-          final MessageProtos.Envelope envelope = generateRandomMessage(UUID.randomUUID());
-
-          persistedMessages.add(envelope);
-          expectedMessages.add(envelope);
-        }
-
-        messagesDynamoDb.store(persistedMessages, account.getAccountIdentifier(), device);
-      }
-
-      for (int i = 0; i < foundationDbMessageCount; i++) {
-        final Envelope envelope = generateRandomMessage(UUID.randomUUID())
-            .toBuilder()
-            .clearServerGuid()
-            .build();
+      for (int i = 0; i < messageCount; i++) {
+        final Envelope envelope = generateRandomMessage();
 
         final UUID messageGuid = foundationDbMessageStore.insert(new AciServiceIdentifier(account.getAccountIdentifier()),
                 Map.of(device.getId(), envelope))
@@ -259,7 +228,7 @@ class WebSocketConnectionIntegrationTest {
       verify(webSocketClient, timeout(10_000))
           .sendRequest(eq("PUT"), eq("/api/v1/queue/empty"), anyList(), eq(Optional.empty()));
 
-      verify(webSocketClient, times(dynamoDbMessageCount + foundationDbMessageCount))
+      verify(webSocketClient, times(messageCount))
           .sendRequest(eq("PUT"), eq("/api/v1/message"), anyList(), messageBodyCaptor.capture());
 
       final List<MessageProtos.Envelope> sentMessages = new ArrayList<>();
@@ -282,7 +251,7 @@ class WebSocketConnectionIntegrationTest {
   void testProcessStoredMessagesMultipleSegments() {
     final WebSocketConnection webSocketConnection = new WebSocketConnection(
         mock(ReceiptSender.class),
-        new MessagesManager(messagesDynamoDb, foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
+        new MessagesManager(foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
         new MessageMetrics(),
         mock(PushNotificationManager.class),
         mock(PushNotificationScheduler.class),
@@ -294,31 +263,14 @@ class WebSocketConnectionIntegrationTest {
         mock(DynamicConfigurationManager.class)
     );
 
-    final int dynamoDbMessageCount = 77;
     final int initialFoundationDbMessageCount = 104;
 
-    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>(dynamoDbMessageCount + initialFoundationDbMessageCount);
+    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>();
 
     assertTimeoutPreemptively(Duration.ofSeconds(15), () -> {
 
-      {
-        final List<MessageProtos.Envelope> persistedMessages = new ArrayList<>(dynamoDbMessageCount);
-
-        for (int i = 0; i < dynamoDbMessageCount; i++) {
-          final MessageProtos.Envelope envelope = generateRandomMessage(UUID.randomUUID());
-
-          persistedMessages.add(envelope);
-          expectedMessages.add(envelope);
-        }
-
-        messagesDynamoDb.store(persistedMessages, account.getAccountIdentifier(), device);
-      }
-
       for (int i = 0; i < initialFoundationDbMessageCount; i++) {
-        final Envelope envelope = generateRandomMessage(UUID.randomUUID())
-            .toBuilder()
-            .clearServerGuid()
-            .build();
+        final Envelope envelope = generateRandomMessage();
 
         final UUID messageGuid = foundationDbMessageStore.insert(new AciServiceIdentifier(account.getAccountIdentifier()),
                 Map.of(device.getId(), envelope))
@@ -335,7 +287,7 @@ class WebSocketConnectionIntegrationTest {
 
       final WebSocketResponseMessage successResponse = mock(WebSocketResponseMessage.class);
 
-      final AtomicInteger remainingMessages = new AtomicInteger(dynamoDbMessageCount + initialFoundationDbMessageCount);
+      final AtomicInteger remainingMessages = new AtomicInteger(initialFoundationDbMessageCount);
       final int additionalMessageCount = 67;
       final AtomicReference<Future<List<Envelope>>> additionalMessagesFuture = new AtomicReference<>();
 
@@ -346,10 +298,7 @@ class WebSocketConnectionIntegrationTest {
               additionalMessagesFuture.set(sharedExecutorService.submit(() -> {
                 final List<Envelope> additionalMessages = new ArrayList<>(additionalMessageCount);
                 for (int i = 0; i < additionalMessageCount; i++) {
-                  final Envelope envelope = generateRandomMessage(UUID.randomUUID())
-                      .toBuilder()
-                      .clearServerGuid()
-                      .build();
+                  final Envelope envelope = generateRandomMessage();
 
                   final UUID messageGuid =
                       foundationDbMessageStore.insert(new AciServiceIdentifier(account.getAccountIdentifier()),
@@ -378,7 +327,7 @@ class WebSocketConnectionIntegrationTest {
       verify(webSocketClient, timeout(10_000))
           .sendRequest(eq("PUT"), eq("/api/v1/queue/empty"), anyList(), eq(Optional.empty()));
 
-      verify(webSocketClient, timeout(10_000).times(dynamoDbMessageCount + initialFoundationDbMessageCount + additionalMessageCount))
+      verify(webSocketClient, timeout(10_000).times(initialFoundationDbMessageCount + additionalMessageCount))
           .sendRequest(eq("PUT"), eq("/api/v1/message"), anyList(), messageBodyCaptor.capture());
 
       expectedMessages.addAll(additionalMessagesFuture.get().get(15, TimeUnit.SECONDS));
@@ -403,7 +352,7 @@ class WebSocketConnectionIntegrationTest {
   void testProcessStoredMessagesClientClosed() {
     final WebSocketConnection webSocketConnection = new WebSocketConnection(
         mock(ReceiptSender.class),
-        new MessagesManager(messagesDynamoDb, foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
+        new MessagesManager(foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC()),
         new MessageMetrics(),
         mock(PushNotificationManager.class),
         mock(PushNotificationScheduler.class),
@@ -415,30 +364,14 @@ class WebSocketConnectionIntegrationTest {
         mock(DynamicConfigurationManager.class)
     );
 
-    final int dynamoDBMessageCount = 207;
-    final int foundationDbMessageCount = 173;
+    final int messageCount = 173;
 
-    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>(dynamoDBMessageCount + foundationDbMessageCount);
+    final List<MessageProtos.Envelope> expectedMessages = new ArrayList<>(messageCount);
 
     assertTimeoutPreemptively(Duration.ofSeconds(15), () -> {
 
-      {
-        final List<MessageProtos.Envelope> persistedMessages = new ArrayList<>(dynamoDBMessageCount);
-
-        for (int i = 0; i < dynamoDBMessageCount; i++) {
-          final MessageProtos.Envelope envelope = generateRandomMessage(UUID.randomUUID());
-          persistedMessages.add(envelope);
-          expectedMessages.add(envelope);
-        }
-
-        messagesDynamoDb.store(persistedMessages, account.getAccountIdentifier(), device);
-      }
-
-      for (int i = 0; i < foundationDbMessageCount; i++) {
-        final Envelope envelope = generateRandomMessage(UUID.randomUUID())
-            .toBuilder()
-            .clearServerGuid()
-            .build();
+      for (int i = 0; i < messageCount; i++) {
+        final Envelope envelope = generateRandomMessage();
 
         final UUID messageGuid = foundationDbMessageStore.insert(new AciServiceIdentifier(account.getAccountIdentifier()),
                 Map.of(device.getId(), envelope))
@@ -461,7 +394,7 @@ class WebSocketConnectionIntegrationTest {
       //noinspection unchecked
       final ArgumentCaptor<Optional<byte[]>> messageBodyCaptor = ArgumentCaptor.forClass(Optional.class);
 
-      verify(webSocketClient, atMost(dynamoDBMessageCount + foundationDbMessageCount)).sendRequest(eq("PUT"),
+      verify(webSocketClient, atMost(messageCount)).sendRequest(eq("PUT"),
           eq("/api/v1/message"), anyList(), messageBodyCaptor.capture());
       verify(webSocketClient, never()).sendRequest(eq("PUT"), eq("/api/v1/queue/empty"), anyList(),
           eq(Optional.empty()));
@@ -483,7 +416,7 @@ class WebSocketConnectionIntegrationTest {
   @Test
   void testAccountDeletedWhileConnected() {
     final MessagesManager messagesManager =
-        new MessagesManager(messagesDynamoDb, foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC());
+        new MessagesManager(foundationDbMessageStore, reportMessageManager, sharedExecutorService, Clock.systemUTC());
 
     disconnectionRequestManager.addListener(account.getAccountIdentifier(), device.getId(),
         new WebSocketDisconnectionRequestListener(new MessageMetrics(), webSocketClient, false));
@@ -514,7 +447,7 @@ class WebSocketConnectionIntegrationTest {
     // Clearing deletes the watch key, which wakes our stream only if the key exists. Make sure we have written a watch
     // key by sending a message while we're present to make the interaction with clear more interesting.
     foundationDbMessageStore.insert(new AciServiceIdentifier(account.getAccountIdentifier()),
-            Map.of(device.getId(), generateRandomMessage(UUID.randomUUID()).toBuilder().clearServerGuid().build()))
+            Map.of(device.getId(), generateRandomMessage().toBuilder().clearServerGuid().build()))
         .join();
     verify(webSocketClient, timeout(Duration.ofSeconds(5).toMillis()))
         .sendRequest(eq("PUT"), eq("/api/v1/message"), anyList(), any());
@@ -528,7 +461,7 @@ class WebSocketConnectionIntegrationTest {
     verify(webSocketClient, never()).close(eq(4409), anyString());
   }
 
-  private MessageProtos.Envelope generateRandomMessage(final UUID messageGuid) {
+  private MessageProtos.Envelope generateRandomMessage() {
     final long timestamp = serialTimestamp++;
 
     return MessageProtos.Envelope.newBuilder()
@@ -536,7 +469,6 @@ class WebSocketConnectionIntegrationTest {
         .setServerTimestamp(timestamp)
         .setContent(ByteString.copyFromUtf8(RandomStringUtils.secure().nextAlphanumeric(256)))
         .setType(MessageProtos.Envelope.Type.CIPHERTEXT)
-        .setServerGuid(UUIDUtil.toByteString(messageGuid))
         .setDestinationServiceId(new AciServiceIdentifier(UUID.randomUUID()).toCompactByteString())
         .build();
   }

@@ -61,7 +61,6 @@ public class DynamoDbTables {
   private final Table ecSignedPreKeys;
   private final Table kemLastResortKeys;
   private final Table pagedKemKeys;
-  private final TableWithExpiration messages;
   private final TableWithExpiration onetimeDonations;
   private final Table phoneNumberIdentifiers;
   private final Table profileAvatars;
@@ -122,7 +121,6 @@ public class DynamoDbTables {
     this.ecSignedPreKeys = ecSignedPreKeys;
     this.pagedKemKeys = pagedKemKeys;
     this.kemLastResortKeys = kemLastResortKeys;
-    this.messages = messages;
     this.onetimeDonations = onetimeDonations;
     this.phoneNumberIdentifiers = phoneNumberIdentifiers;
     this.profileAvatars = profileAvatars;
@@ -221,12 +219,6 @@ public class DynamoDbTables {
   @Valid
   public Table getKemLastResortKeys() {
     return kemLastResortKeys;
-  }
-
-  @NotNull
-  @Valid
-  public TableWithExpiration getMessages() {
-    return messages;
   }
 
   @NotNull

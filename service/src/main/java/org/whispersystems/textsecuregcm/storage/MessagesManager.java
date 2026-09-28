@@ -9,7 +9,6 @@ import com.google.common.annotations.VisibleForTesting;
 import com.google.protobuf.ByteString;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,7 +34,6 @@ public class MessagesManager {
 
   private static final Logger logger = LoggerFactory.getLogger(MessagesManager.class);
 
-  private final MessagesDynamoDb messagesDynamoDb;
   private final FoundationDbMessageStore foundationDbMessageStore;
   private final ReportMessageManager reportMessageManager;
   private final ExecutorService messageDeletionExecutor;
@@ -45,13 +43,11 @@ public class MessagesManager {
   static final long DELIVERY_LOOP_READ_THRESHOLD = 10;
 
   public MessagesManager(
-      final MessagesDynamoDb messagesDynamoDb,
       final FoundationDbMessageStore foundationDbMessageStore,
       final ReportMessageManager reportMessageManager,
       final ExecutorService messageDeletionExecutor,
       final Clock clock) {
 
-    this.messagesDynamoDb = messagesDynamoDb;
     this.foundationDbMessageStore = foundationDbMessageStore;
     this.reportMessageManager = reportMessageManager;
     this.messageDeletionExecutor = messageDeletionExecutor;
@@ -165,31 +161,16 @@ public class MessagesManager {
         .thenApply(ignored -> clientPresenceByAccountAndDevice);
   }
 
-  public CompletableFuture<Boolean> mayHavePersistedMessages(final UUID destinationUuid, final Device destinationDevice) {
-    return foundationDbMessageStore.hasMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId())
-        .thenCombine(messagesDynamoDb.mayHaveMessages(destinationUuid, destinationDevice), (a, b) -> a || b);
-  }
-
   public CompletableFuture<Boolean> mayHaveMessages(final UUID destinationUuid, final Device destinationDevice) {
-    @SuppressWarnings("unchecked") final CompletableFuture<Boolean>[] mayHaveMessagesFutures = new CompletableFuture[] {
-        foundationDbMessageStore.hasMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId()),
-        messagesDynamoDb.mayHaveMessages(destinationUuid, destinationDevice)
-    };
-
-    return CompletableFuture.allOf(mayHaveMessagesFutures)
-        .thenApply(_ -> Arrays.stream(mayHaveMessagesFutures).anyMatch(CompletableFuture::resultNow));
+    return foundationDbMessageStore.hasMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId());
   }
 
-  public CompletableFuture<Boolean> mayHaveUrgentPersistedMessages(final UUID destinationUuid, final Device destinationDevice) {
-    return foundationDbMessageStore.mayHaveUrgentMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId())
-        .thenCombine(messagesDynamoDb.mayHaveUrgentMessages(destinationUuid, destinationDevice), (a, b) -> a || b);
+  public CompletableFuture<Boolean> mayHaveUrgentMessages(final UUID destinationUuid, final Device destinationDevice) {
+    return foundationDbMessageStore.mayHaveUrgentMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId());
   }
 
   public MessageStream getMessages(final UUID destinationUuid, final Device destinationDevice) {
-    return new ConcatenatingMessageStream(
-        new DynamoDbMessageStream(messagesDynamoDb, destinationUuid, destinationDevice),
-        foundationDbMessageStore.getMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId())
-    );
+    return foundationDbMessageStore.getMessages(new AciServiceIdentifier(destinationUuid), destinationDevice.getId());
   }
 
   public CompletableFuture<Void> clear(final UUID destinationUuid) {
@@ -217,14 +198,7 @@ public class MessagesManager {
   }
 
   public CompletableFuture<Optional<Instant>> getEarliestUndeliveredTimestampForDevice(UUID destinationUuid, Device destinationDevice) {
-    // If there's any message in the persisted layer, return the oldest
-    return Mono.from(messagesDynamoDb.load(destinationUuid, destinationDevice, 1)).map(Envelope::getServerTimestamp)
-        // And if there are none there, then check FoundationDB
-        .switchIfEmpty(Mono.fromFuture(() -> foundationDbMessageStore.getEarliestUndeliveredMessageTimestamp(new AciServiceIdentifier(destinationUuid), destinationDevice.getId()))
-            .mapNotNull(maybeTimestamp -> maybeTimestamp.map(Instant::toEpochMilli).orElse(null)))
-        .map(epochMilli -> Optional.of(Instant.ofEpochMilli(epochMilli)))
-        .switchIfEmpty(Mono.just(Optional.empty()))
-        .toFuture();
+    return foundationDbMessageStore.getEarliestUndeliveredMessageTimestamp(new AciServiceIdentifier(destinationUuid), destinationDevice.getId());
   }
 
   /// Checks whether the given device is in a suspected "delivery loop" where it is repeatedly requesting but not

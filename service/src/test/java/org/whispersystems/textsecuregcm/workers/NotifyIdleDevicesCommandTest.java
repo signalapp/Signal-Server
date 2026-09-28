@@ -133,7 +133,7 @@ class NotifyIdleDevicesCommandTest {
     when(account.getAccountIdentifier()).thenReturn(accountIdentifier);
     when(account.getDevices()).thenReturn(List.of(eligibleDevice, ineligibleDevice));
 
-    when(messagesManager.mayHavePersistedMessages(accountIdentifier, eligibleDevice))
+    when(messagesManager.mayHaveMessages(accountIdentifier, eligibleDevice))
         .thenReturn(CompletableFuture.completedFuture(false));
 
     notifyIdleDevicesWithoutMessagesCommand.crawlAccounts(Flux.just(account));

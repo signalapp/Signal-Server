@@ -43,7 +43,6 @@ import org.signal.libsignal.protocol.InvalidMessageException;
 import org.signal.libsignal.protocol.InvalidVersionException;
 import org.signal.libsignal.protocol.SealedSenderMultiRecipientMessage;
 import org.signal.libsignal.protocol.ServiceId;
-import org.testcontainers.shaded.org.checkerframework.checker.nullness.qual.Nullable;
 import org.whispersystems.textsecuregcm.entities.MessageProtos.Envelope;
 import org.whispersystems.textsecuregcm.identity.AciServiceIdentifier;
 import org.whispersystems.textsecuregcm.identity.PniServiceIdentifier;
@@ -51,11 +50,9 @@ import org.whispersystems.textsecuregcm.storage.foundationdb.FoundationDbMessage
 import org.whispersystems.textsecuregcm.tests.util.MultiRecipientMessageHelper;
 import org.whispersystems.textsecuregcm.tests.util.TestRecipient;
 import org.whispersystems.textsecuregcm.util.TestClock;
-import reactor.core.publisher.Mono;
 
 class MessagesManagerTest {
 
-  private MessagesDynamoDb messagesDynamoDb;
   private FoundationDbMessageStore foundationDbMessageStore;
   private ReportMessageManager reportMessageManager;
 
@@ -65,12 +62,10 @@ class MessagesManagerTest {
 
   @BeforeEach
   void setUp() {
-    messagesDynamoDb = mock(MessagesDynamoDb.class);
     foundationDbMessageStore = mock(FoundationDbMessageStore.class);
     reportMessageManager = mock(ReportMessageManager.class);
 
-    messagesManager = new MessagesManager(messagesDynamoDb,
-        foundationDbMessageStore,
+    messagesManager = new MessagesManager(foundationDbMessageStore,
         reportMessageManager,
         Executors.newSingleThreadExecutor(),
         CLOCK);
@@ -252,52 +247,6 @@ class MessagesManagerTest {
         );
 
       verify(foundationDbMessageStore, never()).insert(eq(unresolvedAccountAciServiceIdentifier), any());
-  }
-
-  @CartesianTest
-  void mayHaveMessages(@CartesianTest.Values(booleans = {true, false}) final boolean hasPersistedMessages,
-      @CartesianTest.Values(booleans = {true, false}) final boolean hasFoundationDbMessages) {
-
-    final UUID accountIdentifier = UUID.randomUUID();
-    final Device device = mock(Device.class);
-    when(device.getId()).thenReturn(Device.PRIMARY_ID);
-
-    when(messagesDynamoDb.mayHaveMessages(accountIdentifier, device))
-        .thenReturn(CompletableFuture.completedFuture(hasPersistedMessages));
-
-    when(foundationDbMessageStore.hasMessages(new AciServiceIdentifier(accountIdentifier), Device.PRIMARY_ID))
-        .thenReturn(CompletableFuture.completedFuture(hasFoundationDbMessages));
-
-    assertEquals(hasPersistedMessages || hasFoundationDbMessages,
-        messagesManager.mayHaveMessages(accountIdentifier, device).join());
-  }
-
-  @ParameterizedTest
-  @CsvSource({
-      ",,",
-      "1,,1",
-      "2,,2",
-      "2,3,2",
-      ",3,3"
-  })
-  public void oldestMessageTimestamp(@Nullable final Long oldestPersisted,
-      @Nullable final Long oldestInFoundationDb,
-      @Nullable final Long expected) {
-    final UUID accountIdentifier = UUID.randomUUID();
-    final Device device = mock(Device.class);
-    when(device.getId()).thenReturn(Device.PRIMARY_ID);
-
-    when(messagesDynamoDb.load(accountIdentifier, device, 1))
-        .thenReturn(oldestPersisted == null
-            ? Mono.empty()
-            : Mono.just(Envelope.newBuilder().setServerTimestamp(oldestPersisted).build()));
-
-    when(foundationDbMessageStore.getEarliestUndeliveredMessageTimestamp(new AciServiceIdentifier(accountIdentifier), Device.PRIMARY_ID))
-        .thenReturn(CompletableFuture.completedFuture(Optional.ofNullable(oldestInFoundationDb).map(Instant::ofEpochMilli)));
-
-    final Optional<Instant> earliest =
-        messagesManager.getEarliestUndeliveredTimestampForDevice(accountIdentifier, device).join();
-    assertEquals(Optional.ofNullable(expected).map(Instant::ofEpochMilli), earliest);
   }
 
   @ParameterizedTest
