@@ -191,7 +191,6 @@ public class AccountControllerV2 {
                 new AccountDataReportResponse.DeviceDataReport(
                     device.getId(),
                     Instant.ofEpochMilli(device.getLastSeen()),
-                    Instant.ofEpochMilli(device.getCreated()),
                     device.getUserAgent())).toList()));
   }
 }

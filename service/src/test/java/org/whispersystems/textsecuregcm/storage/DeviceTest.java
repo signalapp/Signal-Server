@@ -40,7 +40,6 @@ class DeviceTest {
 
     final Device device = new Device();
     device.setId(primary ? Device.PRIMARY_ID : Device.PRIMARY_ID + 1);
-    device.setCreated(lastSeen);
     device.setLastSeen(lastSeen);
 
     assertEquals(expectExpired, device.isExpired());

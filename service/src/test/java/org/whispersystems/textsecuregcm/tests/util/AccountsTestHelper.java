@@ -74,11 +74,9 @@ public class AccountsTestHelper {
                       
                       # Devices
                       - ID: 1
-                        Created: 2022-11-24T20:52:22Z
                         Last seen: %s
                         User-agent: null
                       - ID: 2
-                        Created: 2023-03-18T15:58:42Z
                         Last seen: 2023-03-15T00:00:00Z
                         User-agent: OWP
                       """,
@@ -102,7 +100,6 @@ public class AccountsTestHelper {
                       
                       # Devices
                       - ID: 1
-                        Created: 2022-07-29T19:30:01Z
                         Last seen: %s
                         User-agent: OWI
                       """, account2PhoneNumber,
@@ -131,7 +128,6 @@ public class AccountsTestHelper {
                       
                       # Devices
                       - ID: 1
-                        Created: 2021-12-19T14:18:07Z
                         Last seen: %s
                         User-agent: OWA
                       """, account3PhoneNumber,
@@ -152,11 +148,9 @@ public class AccountsTestHelper {
                       
                       # Devices
                       - ID: 1
-                        Created: 2022-11-24T20:52:22Z
                         Last seen: %s
                         User-agent: null
                       - ID: 2
-                        Created: 2023-03-18T15:58:42Z
                         Last seen: 2023-03-15T00:00:00Z
                         User-agent: OWP
                       """,
@@ -198,7 +192,6 @@ public class AccountsTestHelper {
         device.setAuthTokenHash(passwordTokenHash);
         device.setFetchesMessages(true);
         device.setLastSeen(deviceData.lastSeen().toEpochMilli());
-        device.setCreated(deviceData.created().toEpochMilli());
         device.setUserAgent(deviceData.userAgent());
         account.addDevice(device);
       });

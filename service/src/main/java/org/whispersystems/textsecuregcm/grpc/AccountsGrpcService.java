@@ -551,7 +551,6 @@ public class AccountsGrpcService extends SimpleAccountsGrpc.AccountsImplBase {
                 new AccountDataReportResponse.DeviceDataReport(
                     device.getId(),
                     Instant.ofEpochMilli(device.getLastSeen()),
-                    Instant.ofEpochMilli(device.getCreated()),
                     device.getUserAgent())).toList()));
 
     return GetAccountDataReportResponse.newBuilder()

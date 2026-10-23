@@ -21,7 +21,6 @@ import io.grpc.Status;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -83,10 +82,8 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
 
   @Test
   void getDevices() {
-    final Instant primaryDeviceCreated = Instant.now().minus(Duration.ofDays(7)).truncatedTo(ChronoUnit.MILLIS);
-    final Instant primaryDeviceLastSeen = primaryDeviceCreated.plus(Duration.ofHours(6));
-    final Instant linkedDeviceCreated = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.MILLIS);
-    final Instant linkedDeviceLastSeen = linkedDeviceCreated.plus(Duration.ofHours(7));
+    final Instant primaryDeviceLastSeen = Instant.now().minus(Duration.ofHours(7));
+    final Instant linkedDeviceLastSeen = Instant.now().minus(Duration.ofHours(7));
     final int primaryRegistrationId = 1234;
     final int linkedRegistrationId = 1235;
     final byte[] primaryCreatedAtCiphertext = "primary_timestamp_ciphertext".getBytes(StandardCharsets.UTF_8);
@@ -94,7 +91,6 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
 
     final Device primaryDevice = mock(Device.class);
     when(primaryDevice.getId()).thenReturn(Device.PRIMARY_ID);
-    when(primaryDevice.getCreated()).thenReturn(primaryDeviceCreated.toEpochMilli());
     when(primaryDevice.getLastSeen()).thenReturn(primaryDeviceLastSeen.toEpochMilli());
     when(primaryDevice.getAccountRegistrationId()).thenReturn(primaryRegistrationId);
     when(primaryDevice.getCreatedAtCiphertext()).thenReturn(primaryCreatedAtCiphertext);
@@ -103,7 +99,6 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
 
     final Device linkedDevice = mock(Device.class);
     when(linkedDevice.getId()).thenReturn((byte) (Device.PRIMARY_ID + 1));
-    when(linkedDevice.getCreated()).thenReturn(linkedDeviceCreated.toEpochMilli());
     when(linkedDevice.getLastSeen()).thenReturn(linkedDeviceLastSeen.toEpochMilli());
     when(linkedDevice.getName()).thenReturn(linkedDeviceName.getBytes(StandardCharsets.UTF_8));
     when(linkedDevice.getAccountRegistrationId()).thenReturn(linkedRegistrationId);

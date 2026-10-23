@@ -507,47 +507,47 @@ class AccountControllerV2Test {
         verify(AuthHelper.VALID_ACCOUNT, never()).setDiscoverableByPhoneNumber(anyBoolean());
       }
     }
+  }
 
-    @ParameterizedTest
-    @ArgumentsSource(AccountsTestHelper.AccountsDataReportArgumentProvider.class)
-    void testGetAccountDataReport(final Account account, final String expectedTextAfterHeader) throws Exception {
-      // Use doReturn when mocking a stub from another class
-      doReturn(Optional.of(account))
-          .when(AuthHelper.ACCOUNTS_MANAGER)
-          .getByAccountIdentifier(account.getAccountIdentifier());
-      when(accountsManager.getByAccountIdentifier(account.getAccountIdentifier())).thenReturn(Optional.of(account));
+  @ParameterizedTest
+  @ArgumentsSource(AccountsTestHelper.AccountsDataReportArgumentProvider.class)
+  void testGetAccountDataReport(final Account account, final String expectedTextAfterHeader) throws Exception {
+    // Use doReturn when mocking a stub from another class
+    doReturn(Optional.of(account))
+        .when(AuthHelper.ACCOUNTS_MANAGER)
+        .getByAccountIdentifier(account.getAccountIdentifier());
+    when(accountsManager.getByAccountIdentifier(account.getAccountIdentifier())).thenReturn(Optional.of(account));
 
-      final Response response = resources.getJerseyTest()
-          .target("/v2/accounts/data_report")
-          .request()
-          .header("Authorization", AuthHelper.getAuthHeader(account.getAccountIdentifier(), "password"))
-          .get();
+    final Response response = resources.getJerseyTest()
+        .target("/v2/accounts/data_report")
+        .request()
+        .header("Authorization", AuthHelper.getAuthHeader(account.getAccountIdentifier(), "password"))
+        .get();
 
-      assertEquals(200, response.getStatus());
+    assertEquals(200, response.getStatus());
 
-      final String stringResponse = response.readEntity(String.class);
+    final String stringResponse = response.readEntity(String.class);
 
-      final AccountDataReportResponse structuredResponse = SystemMapper.jsonMapper()
-          .readValue(stringResponse, AccountDataReportResponse.class);
+    final AccountDataReportResponse structuredResponse = SystemMapper.jsonMapper()
+        .readValue(stringResponse, AccountDataReportResponse.class);
 
-      assertEquals(account.getNumber(), structuredResponse.data().account().phoneNumber());
-      assertEquals(account.isDiscoverableByPhoneNumber(),
-          structuredResponse.data().account().findAccountByPhoneNumber());
-      assertEquals(account.isUnrestrictedUnidentifiedAccess(),
-          structuredResponse.data().account().allowSealedSenderFromAnyone());
+    assertEquals(account.getNumber(), structuredResponse.data().account().phoneNumber());
+    assertEquals(account.isDiscoverableByPhoneNumber(),
+        structuredResponse.data().account().findAccountByPhoneNumber());
+    assertEquals(account.isUnrestrictedUnidentifiedAccess(),
+        structuredResponse.data().account().allowSealedSenderFromAnyone());
 
-      final Set<Byte> deviceIds = account.getDevices().stream().map(Device::getId).collect(Collectors.toSet());
+    final Set<Byte> deviceIds = account.getDevices().stream().map(Device::getId).collect(Collectors.toSet());
 
-      // all devices should be present
-      structuredResponse.data().devices().forEach(deviceDataReport -> {
-        assertTrue(deviceIds.remove(deviceDataReport.id()));
-        assertEquals(account.getDevice(deviceDataReport.id()).orElseThrow().getUserAgent(),
-            deviceDataReport.userAgent());
-      });
-      assertTrue(deviceIds.isEmpty());
+    // all devices should be present
+    structuredResponse.data().devices().forEach(deviceDataReport -> {
+      assertTrue(deviceIds.remove(deviceDataReport.id()));
+      assertEquals(account.getDevice(deviceDataReport.id()).orElseThrow().getUserAgent(),
+          deviceDataReport.userAgent());
+    });
+    assertTrue(deviceIds.isEmpty());
 
-      final String actualText = (String) SystemMapper.jsonMapper().readValue(stringResponse, Map.class).get("text");
-      AccountsTestHelper.verifyAccountDataReportText(actualText, expectedTextAfterHeader);
-    }
+    final String actualText = (String) SystemMapper.jsonMapper().readValue(stringResponse, Map.class).get("text");
+    AccountsTestHelper.verifyAccountDataReportText(actualText, expectedTextAfterHeader);
   }
 }

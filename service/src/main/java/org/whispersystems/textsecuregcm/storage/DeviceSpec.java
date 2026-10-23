@@ -24,8 +24,6 @@ public record DeviceSpec(
     Optional<GcmRegistrationId> gcmRegistrationId) {
 
   public Device toDevice(final byte deviceId, final Clock clock, final IdentityKey aciIdentityKey) {
-    final long created = clock.millis();
-
     final Device device = new Device();
     device.setId(deviceId);
     device.setAuthTokenHash(SaltedTokenHash.generateFor(password()));
@@ -34,9 +32,8 @@ public record DeviceSpec(
     pniInfo().ifPresent(pniInfo -> device.setPhoneNumberIdentityRegistrationId(pniInfo.registrationId()));
     device.setName(deviceNameCiphertext());
     device.setCapabilities(capabilities());
-    device.setCreated(created);
     device.setCreatedAtCiphertext(
-        EncryptDeviceCreationTimestampUtil.encrypt(created, aciIdentityKey, deviceId, aciInfo.registrationId()));
+        EncryptDeviceCreationTimestampUtil.encrypt(clock.millis(), aciIdentityKey, deviceId, aciInfo.registrationId()));
     device.setLastSeen(Util.todayInMillis());
     device.setUserAgent(signalAgent());
 

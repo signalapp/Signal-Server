@@ -79,12 +79,10 @@ public record AccountDataReportResponse(UUID reportId,
     data.devices().forEach(deviceDataReport ->
         builder.append(String.format("""
                 - ID: %s
-                  Created: %s
                   Last seen: %s
                   User-agent: %s
                 """,
             deviceDataReport.id(),
-            deviceDataReport.created().truncatedTo(ChronoUnit.SECONDS),
             deviceDataReport.lastSeen().truncatedTo(ChronoUnit.SECONDS),
             deviceDataReport.userAgent())));
 
@@ -107,7 +105,6 @@ public record AccountDataReportResponse(UUID reportId,
                                  @JsonFormat(pattern = DATE_FORMAT, timezone = UTC)
                                  Instant lastSeen,
                                  @JsonFormat(pattern = DATE_FORMAT, timezone = UTC)
-                                 Instant created,
                                  @Nullable String userAgent) {
 
 
