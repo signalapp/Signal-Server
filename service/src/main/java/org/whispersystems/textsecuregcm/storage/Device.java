@@ -5,7 +5,6 @@
 package org.whispersystems.textsecuregcm.storage;
 
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -74,10 +73,6 @@ public class Device {
   private long lastSeen;
 
   @JsonProperty
-  @JsonInclude(JsonInclude.Include.NON_DEFAULT)
-  private long created;
-
-  @JsonProperty
   private String userAgent;
 
   @JsonProperty
@@ -103,10 +98,6 @@ public class Device {
 
   public long getLastSeen() {
     return lastSeen;
-  }
-
-  public void clearCreated() {
-    this.created = 0;
   }
 
   public void setCreatedAtCiphertext(byte[] createdAtCiphertext) {
