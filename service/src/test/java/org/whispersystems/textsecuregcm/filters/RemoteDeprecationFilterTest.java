@@ -73,9 +73,6 @@ class RemoteDeprecationFilterTest {
 
   private RemoteDeprecationFilter remoteDeprecationFilter;
 
-  private static final UUID ACCOUNT_IDENTIFIER_WITH_SPQR = UUID.randomUUID();
-  private static final UUID ACCOUNT_IDENTIFIER_WITHOUT_SPQR = UUID.randomUUID();
-
   private static final String PASSWORD = RandomStringUtils.insecure().nextAlphanumeric(16);
 
   @BeforeEach
@@ -83,23 +80,8 @@ class RemoteDeprecationFilterTest {
     final AccountsManager accountsManager = mock(AccountsManager.class);
     when(accountsManager.getByAccountIdentifier(any())).thenReturn(Optional.empty());
 
-    final Account accountWithSpqr = buildMockAccount(true);
-    final Account accountWithoutSpqr = buildMockAccount(false);
-
-    when(accountsManager.getByAccountIdentifier(ACCOUNT_IDENTIFIER_WITH_SPQR))
-        .thenReturn(Optional.of(accountWithSpqr));
-
-    when(accountsManager.getByAccountIdentifier(ACCOUNT_IDENTIFIER_WITHOUT_SPQR))
-        .thenReturn(Optional.of(accountWithoutSpqr));
-
     final AccountAuthenticator accountAuthenticator = mock(AccountAuthenticator.class);
     when(accountAuthenticator.authenticate(any())).thenReturn(Optional.empty());
-
-    when(accountAuthenticator.authenticate(new BasicCredentials(ACCOUNT_IDENTIFIER_WITH_SPQR.toString(), PASSWORD)))
-        .thenReturn(Optional.of(new AuthenticatedDevice(ACCOUNT_IDENTIFIER_WITH_SPQR, Device.PRIMARY_ID, Instant.now())));
-
-    when(accountAuthenticator.authenticate(new BasicCredentials(ACCOUNT_IDENTIFIER_WITHOUT_SPQR.toString(), PASSWORD)))
-        .thenReturn(Optional.of(new AuthenticatedDevice(ACCOUNT_IDENTIFIER_WITHOUT_SPQR, Device.PRIMARY_ID, Instant.now())));
 
     @SuppressWarnings("unchecked") final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager =
         mock(DynamicConfigurationManager.class);
@@ -110,20 +92,7 @@ class RemoteDeprecationFilterTest {
     when(dynamicConfiguration.getRemoteDeprecationConfiguration())
         .thenReturn(DynamicRemoteDeprecationConfiguration.DEFAULT);
 
-    remoteDeprecationFilter =
-        new RemoteDeprecationFilter(accountsManager, accountAuthenticator, dynamicConfigurationManager);
-  }
-
-  private static Account buildMockAccount(final boolean hasSpqr) {
-    final Device device = mock(Device.class);
-    when(device.hasCapability(any())).thenReturn(false);
-    when(device.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET)).thenReturn(hasSpqr);
-
-    final Account account = mock(Account.class);
-    when(account.getDevice(anyByte())).thenReturn(Optional.empty());
-    when(account.getDevice(Device.PRIMARY_ID)).thenReturn(Optional.of(device));
-
-    return account;
+    remoteDeprecationFilter = new RemoteDeprecationFilter(dynamicConfigurationManager);
   }
 
   @Test
@@ -165,9 +134,7 @@ class RemoteDeprecationFilterTest {
         minimumVersionsByPlatform,
         versionsPendingDeprecationByPlatform,
         blockedVersionsByPlatform,
-        versionsPendingBlockByPlatform,
-        false,
-        false);
+        versionsPendingBlockByPlatform);
   }
 
   @ParameterizedTest
@@ -256,61 +223,4 @@ class RemoteDeprecationFilterTest {
         Arguments.of("Signal-iOS/8.0.0-beta.2", false));
   }
 
-  @ParameterizedTest
-  @MethodSource
-  void isMissingSpqrCapability(@Nullable final String authHeader, final boolean expectMissingCapability) {
-    assertEquals(expectMissingCapability, remoteDeprecationFilter.isMissingSpqrCapability(authHeader));
-  }
-
-  private static List<Arguments> isMissingSpqrCapability() {
-    final String password = RandomStringUtils.insecure().nextAlphanumeric(16);
-    AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITH_SPQR, password);
-
-    return List.of(
-        Arguments.argumentSet("No authentication header", null, false),
-
-        Arguments.argumentSet("Authentication header for device with SPQR",
-            AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITH_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Authentication header for device without SPQR",
-            AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITHOUT_SPQR, PASSWORD), true)
-    );
-  }
-
-  @ParameterizedTest
-  @MethodSource
-  void shouldBlockSpqr(final boolean enforcementPending, final boolean spqrRequired, final String authHeader, final boolean expectBlock) {
-    when(dynamicConfiguration.getRemoteDeprecationConfiguration())
-        .thenReturn(new DynamicRemoteDeprecationConfiguration(
-            DynamicRemoteDeprecationConfiguration.DEFAULT.minimumVersions(),
-            DynamicRemoteDeprecationConfiguration.DEFAULT.versionsPendingDeprecation(),
-            DynamicRemoteDeprecationConfiguration.DEFAULT.blockedVersions(),
-            DynamicRemoteDeprecationConfiguration.DEFAULT.versionsPendingBlock(),
-            enforcementPending,
-            spqrRequired));
-
-    assertEquals(expectBlock, remoteDeprecationFilter.shouldBlock(null, authHeader));
-  }
-
-  private static List<Arguments> shouldBlockSpqr() {
-    return List.of(
-        Arguments.argumentSet("Has capability, no enforcement",
-            false, false, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITH_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Has capability, enforcement pending",
-            true, false, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITH_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Has capability, enforcement active",
-            false, true, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITH_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Missing capability, no enforcement",
-            false, false, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITHOUT_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Missing capability, enforcement pending",
-            true, false, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITHOUT_SPQR, PASSWORD), false),
-
-        Arguments.argumentSet("Missing capability, enforcement active",
-            false, true, AuthHelper.getAuthHeader(ACCOUNT_IDENTIFIER_WITHOUT_SPQR, PASSWORD), true)
-    );
-  }
 }

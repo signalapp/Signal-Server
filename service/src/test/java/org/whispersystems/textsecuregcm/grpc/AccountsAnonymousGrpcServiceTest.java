@@ -287,7 +287,7 @@ class AccountsAnonymousGrpcServiceTest extends
     when(accountsManager.getByServiceIdentifier(serviceIdentifier)).thenReturn(Optional.of(account));
 
     // should be returned since it's public
-    when(account.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET)).thenReturn(true);
+    when(account.hasCapability(DeviceCapability.REPLY_PRIVATELY)).thenReturn(true);
     // should not be returned since it's self-only
     when(account.hasCapability(DeviceCapability.USERNAME_CHANGE_SYNC_MESSAGE)).thenReturn(true);
 
@@ -304,7 +304,7 @@ class AccountsAnonymousGrpcServiceTest extends
     final GetCapabilitiesAnonymousResponse response = unauthenticatedServiceStub().getCapabilities(builder.build());
 
     assertEquals(Capabilities.newBuilder()
-            .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_SPARSE_POST_QUANTUM_RATCHET)
+            .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_REPLY_PRIVATELY)
             .build(),
         response.getCapabilities());
   }
@@ -340,7 +340,7 @@ class AccountsAnonymousGrpcServiceTest extends
     final Account account = mock(Account.class);
     when(accountsManager.getByServiceIdentifier(serviceIdentifier)).thenReturn(Optional.of(account));
     when(account.isUnrestrictedUnidentifiedAccess()).thenReturn(unrestrictedUnidentifiedAccess);
-    when(account.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET)).thenReturn(true);
+    when(account.hasCapability(DeviceCapability.ADMIN_REMOVE_AND_DELETE)).thenReturn(true);
 
     final GetCapabilitiesAnonymousResponse response =
         unauthenticatedServiceStub().getCapabilities(GetCapabilitiesAnonymousRequest.newBuilder()
@@ -350,7 +350,7 @@ class AccountsAnonymousGrpcServiceTest extends
 
     if (unrestrictedUnidentifiedAccess) {
       assertEquals(Capabilities.newBuilder()
-              .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_SPARSE_POST_QUANTUM_RATCHET)
+              .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_ADMIN_REMOVE_AND_DELETE)
               .build(),
           response.getCapabilities());
     } else {

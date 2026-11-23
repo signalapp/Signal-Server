@@ -1129,7 +1129,7 @@ class AccountsGrpcServiceTest extends SimpleBaseGrpcTest<AccountsGrpcService, Ac
     when(account.getAccountIdentifier()).thenReturn(AUTHENTICATED_ACI);
 
     // public-visible and self-visible capabilities should be returned on the authenticated RPC
-    when(account.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET)).thenReturn(true);
+    when(account.hasCapability(DeviceCapability.REPLY_PRIVATELY)).thenReturn(true);
     when(account.hasCapability(DeviceCapability.USERNAME_CHANGE_SYNC_MESSAGE)).thenReturn(true);
     when(account.getAccountIdentifier()).thenReturn(AUTHENTICATED_ACI);
 
@@ -1139,8 +1139,8 @@ class AccountsGrpcServiceTest extends SimpleBaseGrpcTest<AccountsGrpcService, Ac
         .getCapabilities(GetCapabilitiesRequest.getDefaultInstance());
 
     assertEquals(Capabilities.newBuilder()
-        .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_SPARSE_POST_QUANTUM_RATCHET)
         .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_USERNAME_CHANGE_SYNC_MESSAGE)
+        .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_REPLY_PRIVATELY)
         .build(), response.getCapabilities());
   }
 

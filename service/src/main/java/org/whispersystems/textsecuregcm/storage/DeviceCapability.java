@@ -10,13 +10,13 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public enum DeviceCapability {
   STORAGE("storage", AccountCapabilityMode.ANY_DEVICE, AccountCapabilityVisibility.SERVER, false, false),
   TRANSFER("transfer", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SERVER, false, false),
   ATTACHMENT_BACKFILL("attachmentBackfill", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SELF, false, false),
-  SPARSE_POST_QUANTUM_RATCHET("spqr", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, true, true),
   USERNAME_CHANGE_SYNC_MESSAGE("usernameChangeSyncMessage", AccountCapabilityMode.ALWAYS_CAPABLE, AccountCapabilityVisibility.SELF, true, false),
   OPTIONAL_PHONE_NUMBER("optionalPhoneNumber", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.SERVER, false, false),
   REPLY_PRIVATELY("replyPrivately", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, false, false),
@@ -59,9 +59,13 @@ public enum DeviceCapability {
   }
 
   public static final Set<DeviceCapability> CAPABILITIES_REQUIRED_FOR_NEW_DEVICES =
-      EnumSet.copyOf(Arrays.stream(DeviceCapability.values())
-          .filter(DeviceCapability::requireForNewDevices)
-          .collect(Collectors.toSet()));
+      // This is a little convoluted, but when we have zero active capabilities with `requireForNewDevices = true`,
+      // `EnumSet.copyOf()` throws for an empty set. However, taking the complement of the complete set created
+      // by inverting the predicate is fine.
+      EnumSet.complementOf(EnumSet.copyOf(
+          Arrays.stream(DeviceCapability.values())
+              .filter(Predicate.not(DeviceCapability::requireForNewDevices))
+              .collect(Collectors.toSet())));
 
   private final String name;
   private final AccountCapabilityMode accountCapabilityMode;

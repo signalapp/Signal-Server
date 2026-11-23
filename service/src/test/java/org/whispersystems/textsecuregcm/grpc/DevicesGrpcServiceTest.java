@@ -443,7 +443,6 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
       @CartesianTest.Values(booleans = {true, false}) final boolean storage,
       @CartesianTest.Values(booleans = {true, false}) final boolean transfer,
       @CartesianTest.Values(booleans = {true, false}) final boolean attachmentBackfill,
-      @CartesianTest.Values(booleans = {true, false}) final boolean spqr,
       @CartesianTest.Values(booleans = {true, false}) final boolean usernameChangeSyncMessage,
       @CartesianTest.Values(booleans = {true, false}) final boolean replyPrivately,
       @CartesianTest.Values(booleans = {true, false}) final boolean contactDelete,
@@ -466,10 +465,6 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
 
     if (attachmentBackfill) {
       requestBuilder.addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_ATTACHMENT_BACKFILL);
-    }
-
-    if (spqr) {
-      requestBuilder.addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_SPARSE_POST_QUANTUM_RATCHET);
     }
 
     if (usernameChangeSyncMessage) {
@@ -503,10 +498,6 @@ class DevicesGrpcServiceTest extends SimpleBaseGrpcTest<DevicesGrpcService, Devi
 
     if (attachmentBackfill) {
       expectedCapabilities.add(DeviceCapability.ATTACHMENT_BACKFILL);
-    }
-
-    if (spqr) {
-      expectedCapabilities.add(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET);
     }
 
     if (usernameChangeSyncMessage) {

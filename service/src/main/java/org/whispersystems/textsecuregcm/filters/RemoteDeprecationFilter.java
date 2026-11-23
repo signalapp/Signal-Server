@@ -24,21 +24,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
-import org.whispersystems.textsecuregcm.auth.AccountAuthenticator;
-import org.whispersystems.textsecuregcm.auth.AuthenticatedDevice;
-import org.whispersystems.textsecuregcm.auth.grpc.RequireAuthenticationInterceptor;
 import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicConfiguration;
 import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicRemoteDeprecationConfiguration;
 import org.whispersystems.textsecuregcm.grpc.GrpcExceptions;
 import org.whispersystems.textsecuregcm.grpc.RequestAttributesUtil;
 import org.whispersystems.textsecuregcm.grpc.ServerInterceptorUtil;
-import org.whispersystems.textsecuregcm.storage.AccountsManager;
-import org.whispersystems.textsecuregcm.storage.DeviceCapability;
 import org.whispersystems.textsecuregcm.storage.DynamicConfigurationManager;
-import org.whispersystems.textsecuregcm.util.HeaderUtils;
 import org.whispersystems.textsecuregcm.util.ua.ClientPlatform;
 import org.whispersystems.textsecuregcm.util.ua.UnrecognizedUserAgentException;
 import org.whispersystems.textsecuregcm.util.ua.UserAgent;
@@ -52,8 +45,6 @@ import org.whispersystems.textsecuregcm.util.ua.UserAgentUtil;
  */
 public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
 
-  private final AccountsManager accountsManager;
-  private final AccountAuthenticator accountAuthenticator;
   private final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager;
 
   private static final String DEPRECATED_CLIENT_COUNTER_NAME = name(RemoteDeprecationFilter.class, "deprecated");
@@ -62,14 +53,9 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
   private static final String REASON_TAG_NAME = "reason";
   private static final String EXPIRED_CLIENT_REASON = "expired";
   private static final String BLOCKED_CLIENT_REASON = "blocked";
-  private static final String SPQR_NOT_SUPPORTED_REASON = "spqr";
 
-  public RemoteDeprecationFilter(final AccountsManager accountsManager,
-      final AccountAuthenticator accountAuthenticator,
-      final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager) {
+  public RemoteDeprecationFilter(final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager) {
 
-    this.accountsManager = accountsManager;
-    this.accountAuthenticator = accountAuthenticator;
     this.dynamicConfigurationManager = dynamicConfigurationManager;
   }
 
@@ -84,7 +70,7 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
       userAgent = null;
     }
 
-    if (shouldBlock(userAgent, ((HttpServletRequest) request).getHeader(HttpHeaders.AUTHORIZATION))) {
+    if (shouldBlock(userAgent)) {
       ((HttpServletResponse) response).sendError(499);
     } else {
       chain.doFilter(request, response);
@@ -106,7 +92,7 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
           }
         }).orElse(null);
 
-    if (shouldBlock(userAgent, headers.get(RequireAuthenticationInterceptor.AUTHORIZATION_METADATA_KEY))) {
+    if (shouldBlock(userAgent)) {
       return ServerInterceptorUtil.closeWithStatusException(call, GrpcExceptions.upgradeRequired());
     } else {
       return next.startCall(call, headers);
@@ -114,7 +100,7 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
   }
 
   @VisibleForTesting
-  boolean shouldBlock(@Nullable final UserAgent userAgent, @Nullable final String authHeader) {
+  boolean shouldBlock(@Nullable final UserAgent userAgent) {
 
     final DynamicRemoteDeprecationConfiguration configuration = dynamicConfigurationManager
         .getConfiguration().getRemoteDeprecationConfiguration();
@@ -125,17 +111,6 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
     final Map<ClientPlatform, Set<Semver>> versionsPendingBlockByPlatform = configuration.versionsPendingBlock();
 
     if (userAgent == null) {
-      // In first-party clients, we can enforce SPQR presence via minimum client version. For third-party clients, we
-      // need to do a more expensive check for the actual capability.
-      if ((configuration.spqrEnforcementPending() || configuration.requireSpqr()) && isMissingSpqrCapability(authHeader)) {
-        if (configuration.requireSpqr()) {
-          recordDeprecation(null, SPQR_NOT_SUPPORTED_REASON);
-          return true;
-        }
-
-        recordPendingDeprecation(null, SPQR_NOT_SUPPORTED_REASON);
-      }
-
       return false;
     }
 
@@ -168,28 +143,6 @@ public class RemoteDeprecationFilter implements Filter, ServerInterceptor {
     }
 
     return shouldBlock;
-  }
-
-  /// Tests whether the device identified by the given authentication header (if any) is definitively missing the SPQR
-  /// capability.
-  ///
-  /// @return `true` if the authenticated device is definitively missing the SPQR capability or `false` if the
-  /// capability is present, no credentials are presented, or if authentication failed for any reason
-  @VisibleForTesting
-  boolean isMissingSpqrCapability(@Nullable final String authHeader) {
-    if (authHeader == null) {
-      return false;
-    }
-
-    final Optional<AuthenticatedDevice> maybeAuthenticatedDevice =
-        HeaderUtils.basicCredentialsFromAuthHeader(authHeader)
-            .flatMap(accountAuthenticator::authenticate);
-
-    return maybeAuthenticatedDevice
-        .flatMap(authenticatedDevice -> accountsManager.getByAccountIdentifier(authenticatedDevice.accountIdentifier()))
-        .flatMap(account -> account.getDevice(maybeAuthenticatedDevice.get().deviceId()))
-        .map(device -> !device.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET))
-        .orElse(false);
   }
 
   private void recordDeprecation(@Nullable final UserAgent userAgent, final String reason) {
