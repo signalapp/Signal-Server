@@ -7,13 +7,13 @@ package org.signal.integration;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import org.signal.libsignal.protocol.util.KeyHelper;
 import org.whispersystems.textsecuregcm.auth.UnidentifiedAccessUtil;
 import org.whispersystems.textsecuregcm.entities.AccountAttributes;
-import org.whispersystems.textsecuregcm.storage.DeviceCapability;
 
 public class TestUser {
 
@@ -121,7 +121,7 @@ public class TestUser {
 
   public AccountAttributes accountAttributes() {
     return new AccountAttributes(true, registrationId, pniRegistrationId, "".getBytes(StandardCharsets.UTF_8), "", true,
-        DeviceCapability.CAPABILITIES_REQUIRED_FOR_NEW_DEVICES, registrationPassword)
+        Collections.emptySet(), registrationPassword)
         .setUnidentifiedAccessKey(unidentifiedAccessKey);
   }
 

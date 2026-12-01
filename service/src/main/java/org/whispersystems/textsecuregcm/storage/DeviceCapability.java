@@ -6,22 +6,18 @@
 package org.whispersystems.textsecuregcm.storage;
 
 import java.util.Arrays;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 public enum DeviceCapability {
-  STORAGE("storage", AccountCapabilityMode.ANY_DEVICE, AccountCapabilityVisibility.SERVER, false, false),
-  TRANSFER("transfer", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SERVER, false, false),
-  ATTACHMENT_BACKFILL("attachmentBackfill", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SELF, false, false),
-  USERNAME_CHANGE_SYNC_MESSAGE("usernameChangeSyncMessage", AccountCapabilityMode.ALWAYS_CAPABLE, AccountCapabilityVisibility.SELF, true, false),
-  OPTIONAL_PHONE_NUMBER("optionalPhoneNumber", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.SERVER, false, false),
-  REPLY_PRIVATELY("replyPrivately", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, false, false),
-  CONTACT_DELETE("contactDelete", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.SELF, false, false),
-  ADMIN_REMOVE_AND_DELETE("adminRemoveAndDelete", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, false, false);
+  STORAGE("storage", AccountCapabilityMode.ANY_DEVICE, AccountCapabilityVisibility.SERVER, false),
+  TRANSFER("transfer", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SERVER, false),
+  ATTACHMENT_BACKFILL("attachmentBackfill", AccountCapabilityMode.PRIMARY_DEVICE, AccountCapabilityVisibility.SELF, false),
+  USERNAME_CHANGE_SYNC_MESSAGE("usernameChangeSyncMessage", AccountCapabilityMode.ALWAYS_CAPABLE, AccountCapabilityVisibility.SELF, true),
+  OPTIONAL_PHONE_NUMBER("optionalPhoneNumber", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.SERVER, false),
+  REPLY_PRIVATELY("replyPrivately", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, false),
+  CONTACT_DELETE("contactDelete", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.SELF, false),
+  ADMIN_REMOVE_AND_DELETE("adminRemoveAndDelete", AccountCapabilityMode.ALL_DEVICES, AccountCapabilityVisibility.PUBLIC, false);
 
   public static final List<DeviceCapability> PUBLIC_VISIBLE_CAPABILITIES = Arrays.stream(DeviceCapability.values())
       .filter(c -> c.accountCapabilityVisibility == AccountCapabilityVisibility.PUBLIC)
@@ -58,20 +54,10 @@ public enum DeviceCapability {
     PUBLIC
   }
 
-  public static final Set<DeviceCapability> CAPABILITIES_REQUIRED_FOR_NEW_DEVICES =
-      // This is a little convoluted, but when we have zero active capabilities with `requireForNewDevices = true`,
-      // `EnumSet.copyOf()` throws for an empty set. However, taking the complement of the complete set created
-      // by inverting the predicate is fine.
-      EnumSet.complementOf(EnumSet.copyOf(
-          Arrays.stream(DeviceCapability.values())
-              .filter(Predicate.not(DeviceCapability::requireForNewDevices))
-              .collect(Collectors.toSet())));
-
   private final String name;
   private final AccountCapabilityMode accountCapabilityMode;
   private final AccountCapabilityVisibility accountCapabilityVisibility;
   private final boolean preventDowngrade;
-  private final boolean requireForNewDevices;
 
   /// Create a DeviceCapability
   ///
@@ -82,18 +68,14 @@ public enum DeviceCapability {
   /// @param preventDowngrade            If true, don't let linked devices join that don't have a device capability if
   ///                                    the overall account has the capability. Most of the time this should only be
   ///                                    used in conjunction with AccountCapabilityMode.ALL_DEVICES.
-  /// @param requireForNewDevices        If true, prevent device creation if the new device does not have this
-  ///                                    capability
   DeviceCapability(final String name,
       final AccountCapabilityMode accountCapabilityMode,
       final AccountCapabilityVisibility accountCapabilityVisibility,
-      final boolean preventDowngrade,
-      final boolean requireForNewDevices) {
+      final boolean preventDowngrade) {
 
     this.name = name;
     this.accountCapabilityMode = accountCapabilityMode;
     this.preventDowngrade = preventDowngrade;
-    this.requireForNewDevices = requireForNewDevices;
     this.accountCapabilityVisibility = accountCapabilityVisibility;
   }
 
@@ -116,10 +98,6 @@ public enum DeviceCapability {
   public boolean includeInLegacyProfile() {
     // Profiles v1 does not distinguish between self/public capabilities
     return accountCapabilityVisibility != AccountCapabilityVisibility.SERVER;
-  }
-
-  public boolean requireForNewDevices() {
-    return requireForNewDevices;
   }
 
   public static Optional<DeviceCapability> forName(final String name) {
