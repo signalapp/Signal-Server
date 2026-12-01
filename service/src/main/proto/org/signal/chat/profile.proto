@@ -161,11 +161,6 @@ message SetProfileRequest {
 // due to a disallowed country prefix on the account's phone number.
 message PaymentsForbiddenInRegion {}
 
-// Indicates that the account does not have the Profiles v2 capability, which
-// is required to call Profiles.SetProfile
-message ProfilesV2CapabilityRequired {}
-
-
 message SetProfileResult {
   // If the request included a v1 avatar change, this field contains the policy
   // and credential used by clients to upload an avatar to the CDN.
