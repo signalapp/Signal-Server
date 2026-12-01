@@ -15,7 +15,7 @@
     <commons-compress.version>1.28.0</commons-compress.version>
     <dynamodb-lock-client.version>1.5.0</dynamodb-lock-client.version>
     <firebase-admin.version>9.12.0</firebase-admin.version>
-    <libphonenumber-geocoder.version>3.43</libphonenumber-geocoder.version>
+    <libphonenumber-geocoder.version>3.44</libphonenumber-geocoder.version>
     <google-androidpublisher.version>v3-rev20250904-2.0.0</google-androidpublisher.version>
     <java-jwt.version>4.6.2</java-jwt.version>
     <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
@@ -656,7 +656,7 @@
           <plugin>
             <groupId>io.github.download-maven-plugin</groupId>
             <artifactId>download-maven-plugin</artifactId>
-            <version>2.1.0</version>
+            <version>2.2.0</version>
 
             <executions>
               <execution>
