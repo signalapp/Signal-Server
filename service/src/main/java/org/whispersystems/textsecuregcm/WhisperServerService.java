@@ -99,6 +99,7 @@ import org.whispersystems.textsecuregcm.auth.DisconnectionRequestManager;
 import org.whispersystems.textsecuregcm.auth.ExternalServiceCredentialsGenerator;
 import org.whispersystems.textsecuregcm.auth.IdlePrimaryDeviceAuthenticatedWebSocketUpgradeFilter;
 import org.whispersystems.textsecuregcm.auth.PhoneVerificationTokenManager;
+import org.whispersystems.textsecuregcm.auth.PrivacyPassIssuerClient;
 import org.whispersystems.textsecuregcm.auth.RegistrationLockVerificationManager;
 import org.whispersystems.textsecuregcm.auth.grpc.ProhibitAuthenticationInterceptor;
 import org.whispersystems.textsecuregcm.auth.grpc.RequireAuthenticationInterceptor;
@@ -712,6 +713,10 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
         "subscriptionProcessor",
         config.getVirtualThreadConfiguration().maxConcurrentThreadsPerExecutor(),
         environment);
+    ExecutorService privacyPassIssuerHttpExecutor = ManagedExecutors.newVirtualThreadPerTaskExecutor(
+        "privacyPassIssuer",
+        config.getVirtualThreadConfiguration().maxConcurrentThreadsPerExecutor(),
+        environment);
     ExecutorService clientEventExecutor = ManagedExecutors.newVirtualThreadPerTaskExecutor(
         "clientEvent",
         config.getVirtualThreadConfiguration().maxConcurrentThreadsPerExecutor(),
@@ -777,6 +782,13 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
         config.getKeyTransparencyServiceConfiguration().tlsCertificate(),
         config.getKeyTransparencyServiceConfiguration().clientCertificate(),
         config.getKeyTransparencyServiceConfiguration().clientPrivateKey().value());
+    PrivacyPassIssuerClient privacyPassIssuerClient = new PrivacyPassIssuerClient(
+        config.getPrivacyPassIssuerConfiguration().uri(),
+        config.getPrivacyPassIssuerConfiguration().clientCertificate(),
+        config.getPrivacyPassIssuerConfiguration().clientPrivateKey().value(),
+        privacyPassIssuerHttpExecutor,
+        retryExecutor,
+        clock);
     SecureValueRecoveryClient secureValueRecovery2Client = new SecureValueRecoveryClient(
         svr2CredentialsGenerator,
         secureValueRecoveryServiceExecutor,
@@ -1134,7 +1146,8 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
             new AccountsGrpcService(accountsManager, rateLimiters, usernameHashZkProofVerifier,
                 phoneNumberRecoveryPasswordsManager, Clock.systemUTC(), changeNumberManager),
             new CallingGrpcService(cloudflareTurnCredentialsManager, rateLimiters),
-            new CredentialsGrpcService(accountsManager, certificateGenerator, zkAuthOperations, callingGenericZkSecretParams, rateLimiters, Clock.systemUTC(), ExternalServiceDefinitions.createExternalServiceList(config, Clock.systemUTC())),
+            new CredentialsGrpcService(accountsManager, certificateGenerator, zkAuthOperations, callingGenericZkSecretParams, rateLimiters, Clock.systemUTC(), ExternalServiceDefinitions.createExternalServiceList(config, Clock.systemUTC()),
+                privacyPassIssuerClient, dynamicConfigurationManager),
             new KeysGrpcService(accountsManager, keysManager, rateLimiters),
             new ProfileGrpcService(clock, accountsManager, profilesManager, asnInfoProviderSupplier, dynamicConfigurationManager, config.getBadges(), profileCdnPolicyGenerator,
                 config.getCdnConfiguration().baseUrl(), chatGenericZkSecretParams, profileBadgeConverter, rateLimiters),

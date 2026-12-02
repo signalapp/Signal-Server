@@ -122,6 +122,7 @@ public class FaultTolerantHttpClient {
     private final String name;
     private final Executor executor;
     private KeyStore trustStore;
+    private KeyStore clientKeyStore;
     private String securityProtocol = SECURITY_PROTOCOL_TLS_1_2;
     private String retryConfigurationName;
     private ScheduledExecutorService retryExecutor;
@@ -175,6 +176,12 @@ public class FaultTolerantHttpClient {
       return this;
     }
 
+    public Builder withClientCertificate(final String certificatePem, final String privateKeyPem)
+        throws CertificateException {
+      this.clientKeyStore = CertificateUtil.buildKeyStoreForClientCertificate(certificatePem, privateKeyPem);
+      return this;
+    }
+
     public Builder withRetryOnException(final Predicate<Throwable> predicate) {
       this.retryOnException = throwable -> predicate.test(ExceptionUtils.unwrap(throwable));
       return this;
@@ -218,6 +225,9 @@ public class FaultTolerantHttpClient {
 
             if (this.trustStore != null) {
               sslConfigurator.trustStore(trustStore);
+            }
+            if (this.clientKeyStore != null) {
+              sslConfigurator.keyStore(clientKeyStore).keyPassword("");
             }
             builder.sslContext(sslConfigurator.createSSLContext());
             return builder.build();

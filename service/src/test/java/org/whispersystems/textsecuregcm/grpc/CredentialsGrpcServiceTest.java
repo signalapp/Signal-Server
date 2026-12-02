@@ -14,6 +14,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.whispersystems.textsecuregcm.grpc.GrpcTestUtils.assertRateLimitExceeded;
 import static org.whispersystems.textsecuregcm.grpc.GrpcTestUtils.assertStatusException;
@@ -22,7 +24,9 @@ import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.grpc.Status;
+import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -48,6 +52,9 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.signal.chat.credentials.CredentialsGrpc;
 import org.signal.chat.credentials.ExternalServiceType;
+import org.signal.chat.credentials.GetContentProxyTokenKeyRequest;
+import org.signal.chat.credentials.GetContentProxyTokensRequest;
+import org.signal.chat.credentials.GetContentProxyTokensResponse;
 import org.signal.chat.credentials.GetCreateCallLinkCredentialRequest;
 import org.signal.chat.credentials.GetCreateCallLinkCredentialResponse;
 import org.signal.chat.credentials.GetDeliveryCertificateRequest;
@@ -71,6 +78,10 @@ import org.signal.libsignal.zkgroup.calllinks.CreateCallLinkCredentialRequestCon
 import org.whispersystems.textsecuregcm.auth.CertificateGenerator;
 import org.whispersystems.textsecuregcm.auth.ExternalServiceCredentials;
 import org.whispersystems.textsecuregcm.auth.ExternalServiceCredentialsGenerator;
+import org.whispersystems.textsecuregcm.auth.PrivacyPassIssuerClient;
+import org.whispersystems.textsecuregcm.auth.TokenRequestsRejectedException;
+import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicConfiguration;
+import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicContentProxyTokensConfiguration;
 import org.whispersystems.textsecuregcm.controllers.CertificateController;
 import org.whispersystems.textsecuregcm.controllers.RateLimitExceededException;
 import org.whispersystems.textsecuregcm.entities.MessageProtos;
@@ -78,6 +89,7 @@ import org.whispersystems.textsecuregcm.limits.RateLimiter;
 import org.whispersystems.textsecuregcm.limits.RateLimiters;
 import org.whispersystems.textsecuregcm.storage.Account;
 import org.whispersystems.textsecuregcm.storage.AccountsManager;
+import org.whispersystems.textsecuregcm.storage.DynamicConfigurationManager;
 import org.whispersystems.textsecuregcm.util.MockUtils;
 import org.whispersystems.textsecuregcm.util.TestClock;
 import org.whispersystems.textsecuregcm.util.TestRandomUtil;
@@ -86,11 +98,22 @@ import org.whispersystems.textsecuregcm.util.UUIDUtil;
 public class CredentialsGrpcServiceTest
     extends SimpleBaseGrpcTest<CredentialsGrpcService, CredentialsGrpc.CredentialsBlockingStub> {
 
+  private static final int TRUNCATED_TOKEN_KEY_ID = ThreadLocalRandom.current().nextInt(256);
+
   @Mock
   private AccountsManager accountsManager;
 
   @Mock
   private RateLimiters rateLimiters;
+
+  @Mock
+  private PrivacyPassIssuerClient privacyPassIssuerClient;
+
+  @Mock
+  private DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager;
+
+  @Mock
+  private DynamicConfiguration dynamicConfiguration;
 
   @Mock
   private Account authenticatedAccount;
@@ -156,6 +179,10 @@ public class CredentialsGrpcServiceTest
         .thenReturn(new IdentityKey(IDENTITY_KEY_PAIR.getPublicKey()));
 
     when(accountsManager.getByAccountIdentifier(AUTHENTICATED_ACI)).thenReturn(Optional.of(authenticatedAccount));
+
+    when(dynamicConfigurationManager.getConfiguration()).thenReturn(dynamicConfiguration);
+    when(dynamicConfiguration.getContentProxyTokensConfiguration())
+        .thenReturn(new DynamicContentProxyTokensConfiguration(true));
   }
 
   @Override
@@ -179,7 +206,9 @@ public class CredentialsGrpcServiceTest
         Map.of(
             ExternalServiceType.EXTERNAL_SERVICE_TYPE_DIRECTORY, DIRECTORY_CREDENTIALS_GENERATOR,
             ExternalServiceType.EXTERNAL_SERVICE_TYPE_PAYMENTS, PAYMENTS_CREDENTIALS_GENERATOR
-        ));
+        ),
+        privacyPassIssuerClient,
+        dynamicConfigurationManager);
   }
 
   static Stream<Arguments> testSuccess() {
@@ -439,5 +468,105 @@ public class CredentialsGrpcServiceTest
         () -> authenticatedServiceStub().getCreateCallLinkCredential(GetCreateCallLinkCredentialRequest.newBuilder()
             .setCredentialRequest(ByteString.copyFrom(TestRandomUtil.nextBytes(16)))
             .build()));
+  }
+
+  @Test
+  void getContentProxyTokens() throws RateLimitExceededException, TokenRequestsRejectedException {
+    final RateLimiter rateLimiter = mock(RateLimiter.class);
+    when(rateLimiters.forDescriptor(RateLimiters.For.CONTENT_PROXY_TOKENS)).thenReturn(rateLimiter);
+
+    final List<byte[]> tokenResponses = List.of(
+        TestRandomUtil.nextBytes(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_RESPONSE_LENGTH),
+        TestRandomUtil.nextBytes(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_RESPONSE_LENGTH));
+    when(privacyPassIssuerClient.issueTokens(any())).thenReturn(tokenResponses);
+
+    final GetContentProxyTokensResponse response =
+        authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .build());
+
+    assertEquals(tokenResponses.stream().map(ByteString::copyFrom).toList(),
+        response.getTokenResponses().getTokenResponsesList());
+    assertEquals(CredentialsGrpcService.CONTENT_PROXY_TOKEN_TTL.toSeconds(),
+        response.getTokenResponses().getTokenTtlSeconds());
+    verify(rateLimiter).validate(AUTHENTICATED_ACI, 2);
+  }
+
+  @Test
+  void getContentProxyTokensIssuerFailure() throws RateLimitExceededException, TokenRequestsRejectedException {
+    final RateLimiter rateLimiter = mock(RateLimiter.class);
+    when(rateLimiters.forDescriptor(RateLimiters.For.CONTENT_PROXY_TOKENS)).thenReturn(rateLimiter);
+    when(privacyPassIssuerClient.issueTokens(any())).thenThrow(new UncheckedIOException(new IOException("test")));
+
+    assertStatusException(Status.UNAVAILABLE,
+        () -> authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .build()));
+
+    verify(rateLimiter).validate(AUTHENTICATED_ACI, 2);
+    verify(rateLimiter).restorePermits(AUTHENTICATED_ACI, 2);
+  }
+
+  @Test
+  void getContentProxyTokensRejected() throws RateLimitExceededException, TokenRequestsRejectedException {
+    final RateLimiter rateLimiter = mock(RateLimiter.class);
+    when(rateLimiters.forDescriptor(RateLimiters.For.CONTENT_PROXY_TOKENS)).thenReturn(rateLimiter);
+    when(privacyPassIssuerClient.issueTokens(any())).thenThrow(new TokenRequestsRejectedException());
+
+    final GetContentProxyTokensResponse response =
+        authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .build());
+
+    assertTrue(response.hasTokenRequestsRejected());
+    verify(rateLimiter).validate(AUTHENTICATED_ACI, 1);
+    verify(rateLimiter).restorePermits(AUTHENTICATED_ACI, 1);
+  }
+
+  @Test
+  void getContentProxyTokensInvalidTokens() {
+    // Only blind RSA (type 0x0002) token requests are supported
+    GrpcTestUtils.assertStatusException(Status.INVALID_ARGUMENT,
+        () -> authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .addTokenRequests(tokenRequest(0x0001, TRUNCATED_TOKEN_KEY_ID))
+            .build()));
+
+    // Every token request in a batch must be blinded with the same token key, so their truncated token key IDs must
+    // all match
+    GrpcTestUtils.assertStatusException(Status.INVALID_ARGUMENT,
+        () -> authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID + 1))
+            .build()));
+    verifyNoInteractions(privacyPassIssuerClient);
+  }
+
+  @Test
+  void contentProxyTokensNotEnabled() {
+    when(dynamicConfiguration.getContentProxyTokensConfiguration())
+        .thenReturn(new DynamicContentProxyTokensConfiguration(false));
+
+    GrpcTestUtils.assertStatusInvalidArgument(() ->
+        authenticatedServiceStub().getContentProxyTokenKey(GetContentProxyTokenKeyRequest.getDefaultInstance()));
+    GrpcTestUtils.assertStatusInvalidArgument(() ->
+        authenticatedServiceStub().getContentProxyTokens(GetContentProxyTokensRequest.newBuilder()
+            .addTokenRequests(tokenRequest(PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE, TRUNCATED_TOKEN_KEY_ID))
+            .build()));
+
+    verifyNoInteractions(privacyPassIssuerClient);
+    verifyNoInteractions(rateLimiters);
+  }
+
+  private static ByteString tokenRequest(final int tokenType, final int truncatedTokenKeyId) {
+    final int blindedMessageLength = 256;
+
+    return ByteString.copyFrom(ByteBuffer.allocate(Short.BYTES + 1 + blindedMessageLength)
+        .putShort((short) tokenType)
+        .put((byte) truncatedTokenKeyId)
+        .put(TestRandomUtil.nextBytes(blindedMessageLength))
+        .array());
   }
 }

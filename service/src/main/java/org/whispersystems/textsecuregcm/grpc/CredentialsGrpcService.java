@@ -5,15 +5,22 @@
 
 package org.whispersystems.textsecuregcm.grpc;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.protobuf.ByteString;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.signal.chat.common.ZkCredential;
 import org.signal.chat.credentials.ExternalServiceType;
+import org.signal.chat.credentials.GetContentProxyTokenKeyRequest;
+import org.signal.chat.credentials.GetContentProxyTokenKeyResponse;
+import org.signal.chat.credentials.GetContentProxyTokensRequest;
+import org.signal.chat.credentials.GetContentProxyTokensResponse;
 import org.signal.chat.credentials.GetCreateCallLinkCredentialRequest;
 import org.signal.chat.credentials.GetCreateCallLinkCredentialResponse;
 import org.signal.chat.credentials.GetDeliveryCertificateRequest;
@@ -23,6 +30,7 @@ import org.signal.chat.credentials.GetExternalServiceCredentialsResponse;
 import org.signal.chat.credentials.GetGroupCredentialsRequest;
 import org.signal.chat.credentials.GetGroupCredentialsResponse;
 import org.signal.chat.credentials.SimpleCredentialsGrpc;
+import org.signal.chat.errors.FailedPrecondition;
 import org.signal.libsignal.protocol.ServiceId;
 import org.signal.libsignal.zkgroup.GenericServerSecretParams;
 import org.signal.libsignal.zkgroup.InvalidInputException;
@@ -33,16 +41,25 @@ import org.signal.libsignal.zkgroup.calllinks.CreateCallLinkCredentialRequest;
 import org.whispersystems.textsecuregcm.auth.CertificateGenerator;
 import org.whispersystems.textsecuregcm.auth.ExternalServiceCredentials;
 import org.whispersystems.textsecuregcm.auth.ExternalServiceCredentialsGenerator;
+import org.whispersystems.textsecuregcm.auth.PrivacyPassIssuerClient;
 import org.whispersystems.textsecuregcm.auth.RedemptionRange;
+import org.whispersystems.textsecuregcm.auth.TokenRequestsRejectedException;
 import org.whispersystems.textsecuregcm.auth.grpc.AuthenticatedDevice;
 import org.whispersystems.textsecuregcm.auth.grpc.AuthenticationUtil;
+import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicConfiguration;
 import org.whispersystems.textsecuregcm.controllers.RateLimitExceededException;
+import org.whispersystems.textsecuregcm.limits.RateLimiter;
 import org.whispersystems.textsecuregcm.limits.RateLimiters;
+import org.whispersystems.textsecuregcm.redis.RedisOperation;
 import org.whispersystems.textsecuregcm.storage.Account;
 import org.whispersystems.textsecuregcm.storage.AccountsManager;
+import org.whispersystems.textsecuregcm.storage.DynamicConfigurationManager;
 import org.whispersystems.textsecuregcm.util.UUIDUtil;
 
 public class CredentialsGrpcService extends SimpleCredentialsGrpc.CredentialsImplBase {
+
+  @VisibleForTesting
+  static final Duration CONTENT_PROXY_TOKEN_TTL = Duration.ofDays(5);
 
   private final AccountsManager accountsManager;
   private final CertificateGenerator certificateGenerator;
@@ -53,13 +70,18 @@ public class CredentialsGrpcService extends SimpleCredentialsGrpc.CredentialsImp
 
   private final Map<ExternalServiceType, ExternalServiceCredentialsGenerator> credentialsGeneratorByType;
 
+  private final PrivacyPassIssuerClient privacyPassIssuerClient;
+  private final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager;
+
   public CredentialsGrpcService(final AccountsManager accountsManager,
       final CertificateGenerator certificateGenerator,
       final ServerZkAuthOperations serverZkAuthOperations,
       final GenericServerSecretParams serverSecretParams,
       final RateLimiters rateLimiters,
       final Clock clock,
-      final Map<ExternalServiceType, ExternalServiceCredentialsGenerator> credentialsGeneratorByType) {
+      final Map<ExternalServiceType, ExternalServiceCredentialsGenerator> credentialsGeneratorByType,
+      final PrivacyPassIssuerClient privacyPassIssuerClient,
+      final DynamicConfigurationManager<DynamicConfiguration> dynamicConfigurationManager) {
 
     this.accountsManager = accountsManager;
     this.certificateGenerator = certificateGenerator;
@@ -68,6 +90,8 @@ public class CredentialsGrpcService extends SimpleCredentialsGrpc.CredentialsImp
     this.rateLimiters = rateLimiters;
     this.clock = clock;
     this.credentialsGeneratorByType = credentialsGeneratorByType;
+    this.privacyPassIssuerClient = privacyPassIssuerClient;
+    this.dynamicConfigurationManager = dynamicConfigurationManager;
   }
 
   @Override
@@ -177,6 +201,77 @@ public class CredentialsGrpcService extends SimpleCredentialsGrpc.CredentialsImp
           .build();
     } catch (final InvalidInputException e) {
       throw GrpcExceptions.invalidArguments("Invalid 'create call link credential' request");
+    }
+  }
+
+  @Override
+  public GetContentProxyTokenKeyResponse getContentProxyTokenKey(
+      final GetContentProxyTokenKeyRequest request) {
+    requireContentProxyTokensEnabled();
+
+    return GetContentProxyTokenKeyResponse.newBuilder()
+        .setTokenKey(ByteString.copyFrom(privacyPassIssuerClient.getTokenKey()))
+        .build();
+  }
+
+  @Override
+  public GetContentProxyTokensResponse getContentProxyTokens(
+      final GetContentProxyTokensRequest request) throws RateLimitExceededException {
+
+    requireContentProxyTokensEnabled();
+    validateTokenRequests(request.getTokenRequestsList());
+
+    final UUID accountIdentifier = AuthenticationUtil.requireAuthenticatedDevice().accountIdentifier();
+    final RateLimiter rateLimiter = rateLimiters.forDescriptor(RateLimiters.For.CONTENT_PROXY_TOKENS);
+    rateLimiter.validate(accountIdentifier, request.getTokenRequestsCount());
+
+    final List<byte[]> tokenRequests = request.getTokenRequestsList().stream()
+        .map(ByteString::toByteArray)
+        .toList();
+
+    final List<ByteString> tokenResponses;
+    try {
+      tokenResponses = privacyPassIssuerClient.issueTokens(tokenRequests).stream()
+          .map(ByteString::copyFrom)
+          .toList();
+    } catch (final TokenRequestsRejectedException e) {
+      // If the upstream rejected us, do a best-effort replenish of the permits we used up
+      RedisOperation.unchecked(() -> rateLimiter.restorePermits(accountIdentifier, request.getTokenRequestsCount()));
+      return GetContentProxyTokensResponse.newBuilder()
+          .setTokenRequestsRejected(FailedPrecondition.getDefaultInstance())
+          .build();
+    } catch (final RuntimeException e) {
+      // If we failed to actually issue the tokens, do a best-effort replenish of the permits we used up
+      RedisOperation.unchecked(() -> rateLimiter.restorePermits(accountIdentifier, request.getTokenRequestsCount()));
+      throw e;
+    }
+
+    return GetContentProxyTokensResponse.newBuilder()
+        .setTokenResponses(GetContentProxyTokensResponse.TokenResponses.newBuilder()
+            .addAllTokenResponses(tokenResponses)
+            .setTokenTtlSeconds(CONTENT_PROXY_TOKEN_TTL.toSeconds()))
+        .build();
+  }
+
+  private void requireContentProxyTokensEnabled() {
+    if (!dynamicConfigurationManager.getConfiguration().getContentProxyTokensConfiguration().enabled()) {
+      throw GrpcExceptions.invalidArguments("method not allowed");
+    }
+  }
+
+  private static void validateTokenRequests(final List<ByteString> tokenRequests) {
+    final byte truncatedTokenKeyId = tokenRequests.getFirst().byteAt(2);
+
+    for (final ByteString tokenRequest : tokenRequests) {
+      final int tokenType = (tokenRequest.byteAt(0) & 0xff) << 8 | (tokenRequest.byteAt(1) & 0xff);
+
+      if (tokenType != PrivacyPassIssuerClient.BLIND_RSA_TOKEN_TYPE) {
+        throw GrpcExceptions.fieldViolation("token_requests", "Unsupported token type");
+      }
+
+      if (tokenRequest.byteAt(2) != truncatedTokenKeyId) {
+        throw GrpcExceptions.fieldViolation("token_requests", "All token requests must use the same token key");
+      }
     }
   }
 }

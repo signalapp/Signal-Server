@@ -7,7 +7,6 @@ import io.grpc.Deadline;
 import io.grpc.Grpc;
 import io.grpc.ManagedChannel;
 import io.grpc.TlsChannelCredentials;
-import io.micrometer.core.instrument.Metrics;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +15,6 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -36,12 +34,10 @@ import org.signal.keytransparency.client.SearchResponseV2;
 import org.signal.keytransparency.client.UsernameHashMonitorRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.whispersystems.textsecuregcm.metrics.MetricsUtil;
+import org.whispersystems.textsecuregcm.metrics.TlsCertificateExpirationUtil;
 
 public class KeyTransparencyServiceClient implements Managed {
 
-  private static final String DAYS_UNTIL_CLIENT_CERTIFICATE_EXPIRATION_GAUGE_NAME =
-      MetricsUtil.name(KeyTransparencyServiceClient.class, "daysUntilClientCertificateExpiration");
   private static final Duration KEY_TRANSPARENCY_RPC_TIMEOUT = Duration.ofSeconds(15);
 
   private static final Logger logger = LoggerFactory.getLogger(KeyTransparencyServiceClient.class);
@@ -96,12 +92,7 @@ public class KeyTransparencyServiceClient implements Managed {
       final Certificate certificate = certificates.iterator().next();
 
       if (certificate instanceof X509Certificate x509Cert) {
-        final Instant expiration = Instant.ofEpochMilli(x509Cert.getNotAfter().getTime());
-
-        Metrics.gauge(DAYS_UNTIL_CLIENT_CERTIFICATE_EXPIRATION_GAUGE_NAME,
-            this,
-            (ignored) -> Duration.between(Instant.now(), expiration).toDays());
-
+        TlsCertificateExpirationUtil.configureClientCertificateMetrics(KeyTransparencyServiceClient.class, x509Cert);
       } else {
         logger.error("Certificate was of unexpected type: {}", certificate.getClass().getName());
       }

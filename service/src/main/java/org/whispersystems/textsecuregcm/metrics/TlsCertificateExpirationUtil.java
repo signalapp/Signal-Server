@@ -54,6 +54,20 @@ public class TlsCertificateExpirationUtil {
         );
   }
 
+  /// Registers a gauge that reports the number of days until a client certificate expires.
+  ///
+  /// @param clientClass the class that presents the client certificate; the gauge is named for this class
+  /// @param clientCertificate the client certificate
+  public static void configureClientCertificateMetrics(final Class<?> clientClass,
+      final X509Certificate clientCertificate) {
+
+    Gauge.builder(name(clientClass, "daysUntilClientCertificateExpiration"),
+            clientCertificate.getNotAfter().toInstant(),
+            expiration -> Duration.between(Instant.now(), expiration).toDays())
+        .strongReference(true)
+        .register(Metrics.globalRegistry);
+  }
+
   @VisibleForTesting
   static Map<String, Instant> getIdentifiersAndExpirations(final KeyStore keyStore, final String password) {
 

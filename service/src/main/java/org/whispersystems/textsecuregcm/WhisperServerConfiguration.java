@@ -51,6 +51,7 @@ import org.whispersystems.textsecuregcm.configuration.OneTimeDonationConfigurati
 import org.whispersystems.textsecuregcm.configuration.OpenTelemetryConfiguration;
 import org.whispersystems.textsecuregcm.configuration.PagedSingleUseKEMPreKeyStoreConfiguration;
 import org.whispersystems.textsecuregcm.configuration.PaymentsServiceConfiguration;
+import org.whispersystems.textsecuregcm.configuration.PrivacyPassIssuerConfiguration;
 import org.whispersystems.textsecuregcm.configuration.RegistrationServiceClientFactory;
 import org.whispersystems.textsecuregcm.configuration.RemoteConfigConfiguration;
 import org.whispersystems.textsecuregcm.configuration.ReportMessageConfiguration;
@@ -333,6 +334,11 @@ public class WhisperServerConfiguration extends Configuration {
   @JsonProperty
   private KeyTransparencyServiceConfiguration keyTransparencyService;
 
+  @Valid
+  @NotNull
+  @JsonProperty
+  private PrivacyPassIssuerConfiguration privacyPassIssuer;
+
   @JsonProperty
   private IdlePrimaryDeviceReminderConfiguration idlePrimaryDeviceReminder =
       new IdlePrimaryDeviceReminderConfiguration(Duration.ofDays(30));
@@ -601,6 +607,10 @@ public class WhisperServerConfiguration extends Configuration {
 
   public KeyTransparencyServiceConfiguration getKeyTransparencyServiceConfiguration() {
     return keyTransparencyService;
+  }
+
+  public PrivacyPassIssuerConfiguration getPrivacyPassIssuerConfiguration() {
+    return privacyPassIssuer;
   }
 
   public IdlePrimaryDeviceReminderConfiguration idlePrimaryDeviceReminderConfiguration() {

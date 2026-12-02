@@ -491,6 +491,22 @@ keyTransparencyService:
     -----END CERTIFICATE-----
   clientPrivateKey: secret://keyTransparencyService.clientPrivateKey
 
+privacyPassIssuer:
+  uri: https://issuer.example.com
+  clientCertificate: |
+    -----BEGIN CERTIFICATE-----
+    MIIBpzCCAU2gAwIBAgIUIRf0Ds1q/kY3C8Q5YZge/x4RjpswCgYIKoZIzj0EAwIw
+    KTEnMCUGA1UEAwwecHJpdmFjeS1wcm94eS10ZXN0LmV4YW1wbGUuY29tMB4XDTI2
+    MTIwMjIzMDA0MloXDTM2MTEyOTIzMDA0MlowKTEnMCUGA1UEAwwecHJpdmFjeS1w
+    cm94eS10ZXN0LmV4YW1wbGUuY29tMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE
+    yOybYO6uUAQW6Itt1w9E2qblzesRFoF6gP25OU0qx5VbkuSMJv2ON9fkInxJqu36
+    dPhpqJId9cLx2QUYy6z5wKNTMFEwHQYDVR0OBBYEFM4ZDBYviC9WxdR97945m97R
+    PAMMMB8GA1UdIwQYMBaAFM4ZDBYviC9WxdR97945m97RPAMMMA8GA1UdEwEB/wQF
+    MAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIgdg/Tl6VHsRvSVi4lzEOW/Ww8Bm3CgAtR
+    EidhZ4IKF5MCIQD8Oi6SvFXSyEE2aQQ3hkmW2TPHB4Et0AoxHgtu2vj6hw==
+    -----END CERTIFICATE-----
+  clientPrivateKey: secret://privacyPassIssuer.clientPrivateKey
+
 turn:
   cloudflare:
     apiToken: secret://turn.cloudflare.apiToken

@@ -93,6 +93,10 @@ public class DynamicConfiguration {
   @Valid
   private DynamicLoginPurchaseConfiguration loginPurchase = new DynamicLoginPurchaseConfiguration(false);
 
+  @JsonProperty
+  @Valid
+  private DynamicContentProxyTokensConfiguration contentProxyTokens = new DynamicContentProxyTokensConfiguration(false);
+
   public Optional<DynamicExperimentEnrollmentConfiguration> getExperimentEnrollmentConfiguration(
       final String experimentName) {
     return Optional.ofNullable(experiments.get(experimentName));
@@ -169,5 +173,9 @@ public class DynamicConfiguration {
 
   public DynamicLoginPurchaseConfiguration getLoginPurchaseConfiguration() {
     return loginPurchase;
+  }
+
+  public DynamicContentProxyTokensConfiguration getContentProxyTokensConfiguration() {
+    return contentProxyTokens;
   }
 }
