@@ -105,7 +105,8 @@ public class AccountsAnonymousGrpcService extends SimpleAccountsAnonymousGrpc.Ac
       case UNIDENTIFIED_ACCESS_KEY -> targetAccount
           .map(a -> UnidentifiedAccessUtil.checkUnidentifiedAccess(a, request.getUnidentifiedAccessKey().toByteArray()))
           .orElse(false);
-      default -> throw GrpcExceptions.invalidArguments("invalid authentication");
+      case UNRESTRICTED_ACCESS -> targetAccount.map(Account::isUnrestrictedUnidentifiedAccess).orElse(false);
+      case AUTHENTICATION_NOT_SET -> throw GrpcExceptions.invalidArguments("invalid authentication");
     };
 
     if (!authorized) {

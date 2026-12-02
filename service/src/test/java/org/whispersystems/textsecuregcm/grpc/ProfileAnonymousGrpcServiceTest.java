@@ -28,6 +28,7 @@ import static org.whispersystems.textsecuregcm.grpc.GrpcTestUtils.assertStatusIn
 
 import com.google.common.net.InetAddresses;
 import com.google.protobuf.ByteString;
+import com.google.protobuf.Empty;
 import com.google.rpc.BadRequest;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -205,6 +206,7 @@ public class ProfileAnonymousGrpcServiceTest extends SimpleBaseGrpcTest<ProfileA
         requestBuilder.setGroupSendToken(ByteString.copyFrom(token));
       }
       case UNIDENTIFIED_ACCESS_KEY -> requestBuilder.setUnidentifiedAccessKey(ByteString.copyFrom(unidentifiedAccessKey));
+      case UNRESTRICTED_ACCESS -> requestBuilder.setUnrestrictedAccess(Empty.getDefaultInstance());
     }
 
     final GetProfileAnonymousResponse response = unauthenticatedServiceStub().getProfile(requestBuilder.build());
@@ -282,6 +284,7 @@ public class ProfileAnonymousGrpcServiceTest extends SimpleBaseGrpcTest<ProfileA
         requestBuilder.setGroupSendToken(ByteString.copyFrom(token));
       }
       case UNIDENTIFIED_ACCESS_KEY -> requestBuilder.setUnidentifiedAccessKey(ByteString.copyFrom(unidentifiedAccessKey));
+      case UNRESTRICTED_ACCESS -> requestBuilder.setUnrestrictedAccess(Empty.getDefaultInstance());
     }
 
     final GetProfileAnonymousResponse response = unauthenticatedServiceStub().getProfile(requestBuilder.build());
@@ -403,13 +406,14 @@ public class ProfileAnonymousGrpcServiceTest extends SimpleBaseGrpcTest<ProfileA
         requestBuilder.setGroupSendToken(ByteString.copyFrom(token));
       }
       case UNIDENTIFIED_ACCESS_KEY -> requestBuilder.setUnidentifiedAccessKey(ByteString.copyFrom(unidentifiedAccessKey));
+      case UNRESTRICTED_ACCESS -> requestBuilder.setUnrestrictedAccess(Empty.getDefaultInstance());
     }
 
     final GetProfileAnonymousResponse response = unauthenticatedServiceStub().getProfile(requestBuilder.build());
 
    switch (authenticationCase) {
      case GROUP_SEND_TOKEN -> assertTrue(response.hasNotFound());
-     case UNIDENTIFIED_ACCESS_KEY, AUTHENTICATION_NOT_SET -> assertTrue(response.hasFailedUnidentifiedAuthorization());
+     case UNIDENTIFIED_ACCESS_KEY, UNRESTRICTED_ACCESS, AUTHENTICATION_NOT_SET -> assertTrue(response.hasFailedUnidentifiedAuthorization());
    }
   }
 

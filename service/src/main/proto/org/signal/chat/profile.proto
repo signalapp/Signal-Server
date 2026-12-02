@@ -218,6 +218,9 @@ message GetProfileAnonymousRequest {
 
     // A group send endorsement token for the targeted account.
     bytes group_send_token = 3 [(require.nonEmpty) = true];
+
+    // The targeted account allows unrestricted unidentified access
+    google.protobuf.Empty unrestricted_access = 4;
   }
 }
 

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import com.google.common.net.InetAddresses;
 import com.google.protobuf.ByteString;
+import com.google.protobuf.Empty;
 import io.grpc.Status;
 import java.time.Duration;
 import java.util.Optional;
@@ -329,6 +330,32 @@ class AccountsAnonymousGrpcServiceTest extends
     final GetCapabilitiesAnonymousResponse response = unauthenticatedServiceStub().getCapabilities(builder.build());
 
     assertEquals(FailedUnidentifiedAuthorization.getDefaultInstance(), response.getFailedUnidentifiedAuthorization());
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {true, false})
+  void getCapabilitiesUnrestrictedAccess(final boolean unrestrictedUnidentifiedAccess) {
+    final AciServiceIdentifier serviceIdentifier = new AciServiceIdentifier(UUID.randomUUID());
+
+    final Account account = mock(Account.class);
+    when(accountsManager.getByServiceIdentifier(serviceIdentifier)).thenReturn(Optional.of(account));
+    when(account.isUnrestrictedUnidentifiedAccess()).thenReturn(unrestrictedUnidentifiedAccess);
+    when(account.hasCapability(DeviceCapability.SPARSE_POST_QUANTUM_RATCHET)).thenReturn(true);
+
+    final GetCapabilitiesAnonymousResponse response =
+        unauthenticatedServiceStub().getCapabilities(GetCapabilitiesAnonymousRequest.newBuilder()
+            .setAccountIdentifier(GrpcServiceIdentifierUtil.toGrpcServiceIdentifier(serviceIdentifier))
+            .setUnrestrictedAccess(Empty.getDefaultInstance())
+            .build());
+
+    if (unrestrictedUnidentifiedAccess) {
+      assertEquals(Capabilities.newBuilder()
+              .addCapabilities(org.signal.chat.common.DeviceCapability.DEVICE_CAPABILITY_SPARSE_POST_QUANTUM_RATCHET)
+              .build(),
+          response.getCapabilities());
+    } else {
+      assertEquals(FailedUnidentifiedAuthorization.getDefaultInstance(), response.getFailedUnidentifiedAuthorization());
+    }
   }
 
   @Test
