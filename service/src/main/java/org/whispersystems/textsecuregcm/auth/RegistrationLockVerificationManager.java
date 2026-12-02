@@ -142,13 +142,13 @@ public class RegistrationLockVerificationManager {
 
       final List<TransactWriteItem> additionalWriteItems;
 
-      // The client often sends an empty registration lock token on the first request
-      // and sends an actual token if the server returns a 423 indicating that one is required.
-      // This logic accounts for that behavior by not deleting the registration recovery password
-      // if the user verified correctly via registration recovery password and sent an empty token.
-      // This allows users to re-register via registration recovery password
-      // instead of always being forced to fall back to SMS verification.
-      if (!phoneVerificationType.equals(PhoneVerificationRequest.VerificationType.RECOVERY_PASSWORD) || clientRegistrationLock != null) {
+      // The client often sends an empty registration lock token on the first request and sends an actual token if the
+      // server returns a 423 indicating that one is required. This logic accounts for that behavior by only deleting
+      // the registration recovery password if the user verified via registration service session. This allows users to
+      // re-register via registration recovery password instead of always being forced to fall back to SMS verification.
+      final boolean clearRecoveryPasswords = phoneVerificationType == PhoneVerificationRequest.VerificationType.SESSION;
+
+      if (clearRecoveryPasswords) {
         additionalWriteItems = List.of(phoneNumberRecoveryPasswordsManager.buildTransactWriteItemForRemovePassword(account.getPhoneNumberIdentifier()
             .orElseThrow(() -> new AssertionError("Account with a phone number did not have a phone number identifier"))));
       } else {
@@ -160,7 +160,9 @@ public class RegistrationLockVerificationManager {
           a.lockAuthTokenHash();
         }
 
-        a.clearAccountRecoveryPassword();
+        if (clearRecoveryPasswords) {
+          a.clearAccountRecoveryPassword();
+        }
       }, additionalWriteItems);
 
       final List<Byte> deviceIds = updatedAccount.getDevices().stream().map(Device::getId).toList();

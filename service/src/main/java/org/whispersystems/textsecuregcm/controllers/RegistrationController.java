@@ -418,7 +418,7 @@ public class RegistrationController {
     }
 
     if (registrationRequest.accountAttributes().recoveryPassword().isEmpty()) {
-      throw new BadRequestException("Recovery password required for for storage when recovering an account by identifier");
+      throw new BadRequestException("Recovery password required for storage when recovering an account by identifier");
     }
 
     if (registrationRequest.pniIdentityKey() == null) {

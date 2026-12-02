@@ -100,16 +100,20 @@ class RegistrationLockVerificationManagerTest {
     when(existingRegistrationLock.getStatus()).thenReturn(StoredRegistrationLock.Status.REQUIRED);
     when(account.hasLockedCredentials()).thenReturn(alreadyLocked);
     doThrow(new NotPushRegisteredException()).when(pushNotificationManager).sendAttemptLoginNotification(any(), any());
+    TransactWriteItem removePasswordWriteItem = mock(TransactWriteItem.class);
+    when(phoneNumberRecoveryPasswordsManager.buildTransactWriteItemForRemovePassword(account.getPhoneNumberIdentifier().orElseThrow())).thenReturn(removePasswordWriteItem);
 
     final Pair<Class<? extends Exception>, Consumer<Exception>> exceptionType = switch (error) {
       case MISMATCH -> {
         when(existingRegistrationLock.verify(clientRegistrationLock)).thenReturn(false);
         yield new Pair<>(RegistrationLockFailureException.class, e -> {
           if (e instanceof RegistrationLockFailureException) {
-            if (!verificationType.equals(PhoneVerificationRequest.VerificationType.RECOVERY_PASSWORD) || clientRegistrationLock != null) {
-              verify(phoneNumberRecoveryPasswordsManager).buildTransactWriteItemForRemovePassword(account.getPhoneNumberIdentifier().orElseThrow());
+            if (!verificationType.equals(PhoneVerificationRequest.VerificationType.RECOVERY_PASSWORD)) {
+              verify(accountsManager).update(eq(account.getAccountIdentifier()), any(), eq(List.of(removePasswordWriteItem)));
+              verify(account).clearAccountRecoveryPassword();
             } else {
-              verify(phoneNumberRecoveryPasswordsManager, never()).remove(any());
+              verify(accountsManager).update(eq(account.getAccountIdentifier()), any(), eq(List.of()));
+              verify(account, never()).clearAccountRecoveryPassword();
             }
             verify(disconnectionRequestManager).requestDisconnection(account.getAccountIdentifier(), List.of(Device.PRIMARY_ID));
             try {
