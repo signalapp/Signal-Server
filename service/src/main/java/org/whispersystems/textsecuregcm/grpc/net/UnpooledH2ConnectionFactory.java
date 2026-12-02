@@ -7,6 +7,8 @@ package org.whispersystems.textsecuregcm.grpc.net;
 import static org.whispersystems.textsecuregcm.metrics.MetricsUtil.name;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.common.net.InetAddresses;
+
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Timer;
 import io.netty.bootstrap.Bootstrap;
@@ -25,9 +27,14 @@ import io.netty.handler.codec.http2.Http2FrameCodecBuilder;
 import io.netty.handler.codec.http2.Http2MultiplexHandler;
 import io.netty.handler.codec.http2.Http2Settings;
 import io.netty.util.concurrent.EventExecutor;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,7 +76,7 @@ public class UnpooledH2ConnectionFactory implements H2ConnectionFactory {
     // Make a new H2 connection to the target backend
     final Timer.Sample connectSample = Timer.start();
 
-    return new Bootstrap()
+    final Bootstrap bootstrap = new Bootstrap()
         // If the caller is already on one of our event loops, connect on that loop so this connection runs on the
         // caller's thread
         .group(eventLoops.contains(callerEventLoop) ? callerEventLoop : eventLoopGroup)
@@ -87,7 +94,20 @@ public class UnpooledH2ConnectionFactory implements H2ConnectionFactory {
             }
             ch.pipeline().addLast(BACKEND_CONNECTION_EXCEPTION_HANDLER);
           }
-        })
+    });
+
+    // When connecting to localhost, the limiting factor on how many connections we can sustain is often ephemeral port
+    // space. Using a random loopback address for our source address increases the effective number of ephemeral ports
+    // we can use by a factor of 16Mi, which at the time of this writing (late 2026) should be more than most machines
+    // are likely to be able to sustain anyway.
+    if (targetAddress instanceof InetSocketAddress inetTargetAddress &&
+        inetTargetAddress.getAddress() instanceof Inet4Address inet4TargetAddress &&
+        inet4TargetAddress.isLoopbackAddress()) {
+      bootstrap.localAddress(
+          new InetSocketAddress(InetAddresses.fromInteger(ThreadLocalRandom.current().nextInt(0x7f000001, 0x7fffffff)), 0));
+    }
+
+    return bootstrap
         .connect(targetAddress)
         .addListener((ChannelFuture connectFuture) ->
           connectSample.stop(Timer.builder(BACKEND_CONNECT_TIMER_NAME)

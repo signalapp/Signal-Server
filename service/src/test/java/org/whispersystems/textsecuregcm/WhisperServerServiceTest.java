@@ -19,9 +19,6 @@ import io.grpc.netty.NettyChannelBuilder;
 import io.grpc.stub.MetadataUtils;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.Response;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +46,7 @@ import org.signal.chat.common.ServiceIdentifier;
 import org.whispersystems.textsecuregcm.metrics.NoopAwsSdkMetricPublisher;
 import org.whispersystems.textsecuregcm.storage.DynamoDbExtension;
 import org.whispersystems.textsecuregcm.storage.DynamoDbExtensionSchema;
+import org.whispersystems.textsecuregcm.tests.util.NetworkHelper;
 import org.whispersystems.textsecuregcm.tests.util.TestWebsocketListener;
 import org.whispersystems.textsecuregcm.util.AttributeValues;
 import org.whispersystems.textsecuregcm.util.HeaderUtils;
@@ -70,7 +68,7 @@ class WhisperServerServiceTest {
     System.setProperty("secrets.bundle.filename",
         Resources.getResource("config/test-secrets-bundle.yml").getPath());
   }
-  private static final int OMNIBUS_PORT = findAvailablePort();
+  private static final int OMNIBUS_PORT = NetworkHelper.findAvailablePort();
 
   private static WebSocketClient webSocketClient;
   private static WebSocketClient h2WebSocketClient;
@@ -253,14 +251,6 @@ class WhisperServerServiceTest {
 
     return EXTENSION.getConfiguration().getDynamoDbClientConfiguration()
         .buildSyncClient(awsCredentialsProvider, new NoopAwsSdkMetricPublisher());
-  }
-
-  private static int findAvailablePort() {
-    try (ServerSocket socket = new ServerSocket(0)) {
-      return socket.getLocalPort();
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
   }
 
 }
