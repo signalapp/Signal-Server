@@ -67,20 +67,20 @@
     <jackson.version>2.23.0</jackson.version>
     <java-otp.version>1.0.0</java-otp.version>
     <jetty.version>12.1.10</jetty.version>
+    <junit.version>6.1.3</junit.version>
     <junit-pioneer.version>2.3.0</junit-pioneer.version>
     <jsr305.version>3.0.2</jsr305.version>
     <kotlin.version>2.4.21</kotlin.version>
     <!-- dropwizard references a constant removed in 1.6. See also: dependabot.yml -->
     <logback.version>1.5.38</logback.version>
-    <logback-access-common.version>2.0.16</logback-access-common.version>
+    <!-- logback-access-common 2.0.14+ requires logback 1.6; 2.0.13 is built against logback 1.5.38. See also: dependabot.yml -->
+    <logback-access-common.version>2.0.13</logback-access-common.version>
     <lettuce.version>7.9.0.RELEASE</lettuce.version>
     <libphonenumber.version>9.0.44</libphonenumber.version>
     <log4j-bom.version>2.26.1</log4j-bom.version>
     <luajava.version>4.1.0</luajava.version>
     <micrometer.version>1.18.0</micrometer.version>
     <netty.version>4.2.21.Final</netty.version>
-    <!-- netty-bom doesn't manage the BoringSSL uber-jar; keep in sync with netty's tcnative.version -->
-    <netty-tcnative.version>2.0.86.Final</netty-tcnative.version>
     <!-- Instrumentation releases target upstream opentelemetry versions and include that BOM by reference -->
     <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
     <!-- must be greater than or equal to the value from Google libraries-bom, see https://protobuf.dev/support/cross-version-runtime-guarantee/ -->
@@ -147,11 +147,6 @@
         <scope>import</scope>
       </dependency>
       <dependency>
-        <groupId>io.netty</groupId>
-        <artifactId>netty-tcnative-boringssl-static</artifactId>
-        <version>${netty-tcnative.version}</version>
-      </dependency>
-      <dependency>
         <groupId>com.google.protobuf</groupId>
         <artifactId>protobuf-bom</artifactId>
         <type>pom</type>
@@ -169,6 +164,13 @@
         <groupId>software.amazon.awssdk</groupId>
         <artifactId>bom</artifactId>
         <version>${aws.sdk2.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -367,6 +369,54 @@
         <artifactId>testcontainers-foundationdb</artifactId>
         <version>1.1.0</version>
         <scope>test</scope>
+      </dependency>
+
+      <!-- Resolve dependency conflicts below. requireUpperBoundDeps fails the build if any dependency requests a
+           newer version in the future. They should also be ignored in dependabot.yml. -->
+      <dependency>
+        <groupId>com.google.errorprone</groupId>
+        <artifactId>error_prone_annotations</artifactId>
+        <version>2.52.0</version>
+      </dependency>
+      <dependency>
+        <groupId>jakarta.servlet</groupId>
+        <artifactId>jakarta.servlet-api</artifactId>
+        <version>6.1.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-lang3</artifactId>
+        <version>3.22.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.client5</groupId>
+        <artifactId>httpclient5</artifactId>
+        <version>5.6.4</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.httpcomponents.core5</groupId>
+        <artifactId>httpcore5</artifactId>
+        <version>5.4.3</version>
+      </dependency>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bcprov-jdk18on</artifactId>
+        <version>1.86</version>
+      </dependency>
+      <dependency>
+        <groupId>org.javassist</groupId>
+        <artifactId>javassist</artifactId>
+        <version>3.33.0-GA</version>
+      </dependency>
+      <dependency>
+        <groupId>org.jetbrains</groupId>
+        <artifactId>annotations</artifactId>
+        <version>17.0.0</version>
+      </dependency>
+      <dependency>
+        <groupId>org.jspecify</groupId>
+        <artifactId>jspecify</artifactId>
+        <version>1.0.1</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -620,6 +670,8 @@
             <configuration>
               <rules>
                 <dependencyConvergence/>
+                <!-- Fail if any managed version is lower than a version requested by a dependency -->
+                <requireUpperBoundDeps/>
                 <requireMavenVersion>
                   <version>3.9.11</version>
                 </requireMavenVersion>

@@ -26,9 +26,21 @@ updates:
     #  https://github.com/dropwizard/dropwizard/pull/11273
     - dependency-name: "ch.qos.logback:*"
       versions: [">=1.6.0"]
+    # logback-access-common 2.0.14+ requires logback 1.6
+    - dependency-name: "ch.qos.logback.access:*"
+      versions: [">=2.0.14"]
 
-    # Dependency convergence sentinels, pinned to specific versions
+    # Dependency convergence fixes, pinned to specific versions
+    - dependency-name: "com.google.errorprone:error_prone_annotations"
     - dependency-name: "com.squareup.okio:okio-jvm"
+    - dependency-name: "jakarta.servlet:jakarta.servlet-api"
+    - dependency-name: "org.apache.commons:commons-lang3"
+    - dependency-name: "org.apache.httpcomponents.client5:httpclient5"
+    - dependency-name: "org.apache.httpcomponents.core5:httpcore5"
+    - dependency-name: "org.bouncycastle:bcprov-jdk18on"
+    - dependency-name: "org.javassist:javassist"
+    - dependency-name: "org.jetbrains:annotations"
+    - dependency-name: "org.jspecify:jspecify"
 
   groups:
     minor-java-dependencies:
