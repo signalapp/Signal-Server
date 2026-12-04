@@ -531,7 +531,7 @@ public class Accounts {
                 final Map<String, AttributeValue> item = te.cancellationReasons().get(updateAccountItemIndex).item();
                 final Optional<String> existingNumber = Optional.ofNullable(AttributeValues.getString(item, Accounts.ATTR_ACCOUNT_E164, null));
                 if (!existingAccount.getNumber().equals(existingNumber)) {
-                  log.error("Failed to update account due to unexpected existing phone number. Account {}. Expected {}, got {}",
+                  ImpossibleEvents.logImpossible(log, "Failed to update account due to unexpected existing phone number. Account {}. Expected {}, got {}",
                       existingAccount.getAccountIdentifier(), existingAccount.getNumber(), existingNumber);
                   throw new UnexpectedExistingPhoneNumberException();
                 }
