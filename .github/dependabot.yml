@@ -37,7 +37,6 @@ updates:
     - dependency-name: "org.apache.commons:commons-lang3"
     - dependency-name: "org.apache.httpcomponents.client5:httpclient5"
     - dependency-name: "org.apache.httpcomponents.core5:httpcore5"
-    - dependency-name: "org.bouncycastle:bcprov-jdk18on"
     - dependency-name: "org.javassist:javassist"
     - dependency-name: "org.jetbrains:annotations"
     - dependency-name: "org.jspecify:jspecify"

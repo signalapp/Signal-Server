@@ -610,6 +610,13 @@
     </dependency>
 
     <dependency>
+      <!-- Used to create test TLS clients that offer ML-DSA, until JDK 28 is available -->
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bctls-jdk18on</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
       <groupId>com.stripe</groupId>
       <artifactId>stripe-java</artifactId>
     </dependency>

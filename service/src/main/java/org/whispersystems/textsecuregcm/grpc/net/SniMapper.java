@@ -100,7 +100,12 @@ public class SniMapper {
   private static SslContext buildSslContext(final KeyManagerFactory kmf, final SslProvider sslProvider)
       throws SSLException {
 
-    return SslContextBuilder.forServer(kmf)
+    final SslContextBuilder sslContextBuilder = sslProvider == SslProvider.OPENSSL
+        // work around netty's OpenSSL provider not selecting ML-DSA certificates on its own
+        ? SslContextBuilder.forServer(BoringSslServerKeyManager.wrap(kmf.getKeyManagers()))
+        : SslContextBuilder.forServer(kmf);
+
+    return sslContextBuilder
         .sslProvider(sslProvider)
         .applicationProtocolConfig(new ApplicationProtocolConfig(
             ApplicationProtocolConfig.Protocol.ALPN,
