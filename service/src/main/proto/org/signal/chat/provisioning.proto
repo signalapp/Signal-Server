@@ -1,0 +1,124 @@
+/*
+ * Copyright 2026 Signal Messenger, LLC
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+syntax = "proto3";
+
+option java_multiple_files = true;
+
+// Services for exchanging key material and other information needed to transfer or link a new device.
+//
+// Expected device-linking (or -transfer) flow:
+//
+// 1. New (not-yet-registered) device calls ProvisioningAnonymous.OpenProvisioningSession, uploading
+//    a public key. The first event on the stream will be an address, which it transmits out of band
+//    (i.e. by QR code) to an old device
+//
+// 2. Old device calls Provisioning.GetProvisioningPublicKey with that address to get the public key
+//    to encrypt a provisioning envelope with
+//
+// 3. Old device calls Provisioning.SendProvisioningMessage with the same address and an encrypted
+//    provisioning envelope; the new device will get the envelope back as the second event on its
+//    stream from step 1
+//
+// 4. New device can now proceed with registration/device linking using the data from the
+//    provisioning message
+//
+// (note that RPCs related to the actual registration/linking and managing transfer archives for
+// link-and-sync are still handled in REST APIs for now)
+package org.signal.chat.provisioning;
+
+import "google/protobuf/empty.proto";
+
+import "org/signal/chat/errors.proto";
+import "org/signal/chat/require.proto";
+import "org/signal/chat/tag.proto";
+
+// Provides a method for a not-yet-registered device to accept data from a
+// peer device to link to or transfer an account.
+service ProvisioningAnonymous {
+  option (require.auth) = AUTH_ONLY_ANONYMOUS;
+
+  // Uploads a provisioning public key, and waits for a provisioning envelope to be sent by a peer.
+  // Will send up to two events, one with an address that can be used to fetch the public key and
+  // send a provisioning envelope, and one with an envelope, in that order. If no other client
+  // connects and sends a provisioning envelope, the stream will be terminated with a STREAM_CLOSED
+  // error reason and a ProvisioningSessionStreamClosed message in the error details.
+  rpc OpenProvisioningSession(OpenProvisioningSessionRequest)
+    returns (stream ProvisioningSessionEvent);
+}
+
+message OpenProvisioningSessionRequest {
+  // The MLKEM-1024 public key a peer can use to encrypt a provisioning message.
+  bytes public_key = 1 [(require.exactlySize) = 1568];
+}
+
+message ProvisioningSessionEvent {
+  oneof response {
+    // An address that can be used to identify this provisioning session.
+    bytes address = 1;
+
+    // The envelope uploaded for this key by a peer.
+    bytes envelope = 2;
+  }
+}
+
+message ProvisioningSessionStreamClosed {
+  // The configured timeout elapsed without another client successfully transmitting a provisioning envelope.
+  oneof reason {
+    google.protobuf.Empty timeout = 1;
+  }
+}
+
+// Provides methods for an established device to send a provisioning message
+// to a waiting not-yet-registered device, for linking or device transfer.
+service Provisioning {
+  option (require.auth) = AUTH_ONLY_AUTHENTICATED;
+
+  // Gets the full public key identified by a hash that a peer device provided
+  // in its linking/transfer QR code.
+  rpc GetProvisioningPublicKey(GetProvisioningPublicKeyRequest)
+    returns (GetProvisioningPublicKeyResponse);
+
+  // Sends a provisioning message to a waiting peer device.
+  rpc SendProvisioningMessage(SendProvisioningMessageRequest)
+    returns (SendProvisioningMessageResponse);
+}
+
+message GetProvisioningPublicKeyRequest {
+  // The address of a provisioning session, as supplied by the peer device in a QR code.
+  bytes address = 1 [(require.exactlySize) = 16];
+}
+
+message GetProvisioningPublicKeyResponse {
+  oneof response {
+    // The MLKEM-1024 public key to use to encrypt a provisioning message to this device. Its
+    // SHAKE-256 hash should match the public key hash transmitted out-of-band along with the
+    // provisioning address from the old device.
+    bytes public_key = 1;
+
+    // There is no active provisioning session identified by this public key hash. Check for a
+    // rotated QR code and try again.
+    errors.NotFound not_found = 2 [(tag.reason) = "not_found"];
+  }
+}
+
+message SendProvisioningMessageRequest {
+  // The address of a provisioning session, as supplied by the peer device in a QR code.
+  bytes address = 1 [(require.exactlySize) = 16];
+
+  // The encrypted envelope.
+  bytes envelope = 2 [(require.size).max = 262144];
+}
+
+message SendProvisioningMessageResponse {
+  oneof response {
+    // The provisioning envelope was delivered to the recipient.
+    google.protobuf.Empty success = 1;
+
+    // There is no active provisioning session identified by this public key
+    // hash. Check for a rotated QR code and try again.
+    errors.NotFound not_found = 2 [(tag.reason) = "not_found"];
+  }
+}
