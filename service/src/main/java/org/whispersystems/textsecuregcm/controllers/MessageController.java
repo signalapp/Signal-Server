@@ -60,10 +60,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.whispersystems.textsecuregcm.auth.Anonymous;
 import org.whispersystems.textsecuregcm.auth.AuthenticatedDevice;
-import org.whispersystems.textsecuregcm.auth.CombinedUnidentifiedSenderAccessKeys;
 import org.whispersystems.textsecuregcm.auth.GroupSendTokenHeader;
 import org.whispersystems.textsecuregcm.auth.OptionalAccess;
-import org.whispersystems.textsecuregcm.auth.UnidentifiedAccessUtil;
 import org.whispersystems.textsecuregcm.entities.AccountMismatchedDevices;
 import org.whispersystems.textsecuregcm.entities.AccountStaleDevices;
 import org.whispersystems.textsecuregcm.entities.IncomingMessage;
@@ -132,9 +130,6 @@ public class MessageController {
 
   private static final String INCORRECT_SYNC_MESSAGE_REGISTRATION_IDS_COUNTER_NAME =
       MetricsUtil.name(MessageController.class, "incorrectSyncMessageRegistrationIds");
-
-  private static final String LEGACY_COMBINED_UAK_COUNTER_NAME =
-      MetricsUtil.name(MessageController.class, "legacyCombinedUak");
 
   // The Signal desktop client (really, JavaScript in general) can handle message timestamps at most 100,000,000 days
   // past the epoch; please see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date#the_epoch_timestamps_and_invalid_date
@@ -465,10 +460,6 @@ public class MessageController {
       content = @Content(schema = @Schema(implementation = AccountStaleDevices[].class)))
   @ManagedAsync
   public Response sendMultiRecipientMessage(
-      @Deprecated
-      @Parameter(description="The bitwise xor of the unidentified access keys for every recipient of the message. Will be replaced with group send endorsements")
-      @HeaderParam(HeaderUtils.UNIDENTIFIED_ACCESS_KEY) @Nullable CombinedUnidentifiedSenderAccessKeys accessKeys,
-
       @Parameter(description="A group send endorsement token covering recipients of this message. Must not be combined with `Unidentified-Access-Key` or set on a story message.")
       @HeaderParam(HeaderUtils.GROUP_SEND_TOKEN)
       @Nullable GroupSendTokenHeader groupSendToken,
@@ -513,7 +504,7 @@ public class MessageController {
             sendMultiRecipientStoryMessage(multiRecipientMessage, timestamp, online, isUrgent, context);
       } else {
         sendMultiRecipientMessageResponse =
-            sendMultiRecipientMessage(multiRecipientMessage, timestamp, online, isUrgent, groupSendToken, accessKeys,
+            sendMultiRecipientMessage(multiRecipientMessage, timestamp, online, isUrgent, groupSendToken,
                 context);
       }
 
@@ -528,7 +519,6 @@ public class MessageController {
       final boolean ephemeral,
       final boolean urgent,
       @Nullable final GroupSendTokenHeader groupSendTokenHeader,
-      @Nullable final CombinedUnidentifiedSenderAccessKeys combinedUnidentifiedSenderAccessKeys,
       final ContainerRequestContext context) {
 
     // Perform fast, inexpensive checks before attempting to resolve recipients
@@ -536,21 +526,13 @@ public class MessageController {
       throw new BadRequestException("Multi-recipient message contains duplicate recipient");
     }
 
-    if (groupSendTokenHeader == null && combinedUnidentifiedSenderAccessKeys == null) {
+    if (groupSendTokenHeader == null) {
       throw new NotAuthorizedException("A group send endorsement token or unidentified access key is required for non-story messages");
     }
 
-    if (groupSendTokenHeader != null && combinedUnidentifiedSenderAccessKeys != null) {
-      throw new BadRequestException("Only one of group send endorsement token and unidentified access key may be provided");
-    }
-
-    if (groupSendTokenHeader != null) {
-      // Group send endorsements are checked before we even attempt to resolve any accounts, since
-      // the lists of service IDs in the envelope are all that we need to check against
-      checkGroupSendToken(multiRecipientMessage.getRecipients().keySet(), groupSendTokenHeader);
-    } else {
-      Metrics.counter(LEGACY_COMBINED_UAK_COUNTER_NAME, Tags.of(UserAgentTagUtil.getPlatformTag(context))).increment();
-    }
+    // Group send endorsements are checked before we even attempt to resolve any accounts, since
+    // the lists of service IDs in the envelope are all that we need to check against
+    checkGroupSendToken(multiRecipientMessage.getRecipients().keySet(), groupSendTokenHeader);
 
     // At this point, the caller has at least superficially provided the information needed to send a multi-recipient
     // message. Attempt to resolve the destination service identifiers to Signal accounts.
@@ -559,16 +541,6 @@ public class MessageController {
 
     final List<ServiceIdentifier> unresolvedRecipientServiceIdentifiers =
         MessageUtil.getUnresolvedRecipients(multiRecipientMessage, resolvedRecipients);
-
-    if (groupSendTokenHeader == null && !unresolvedRecipientServiceIdentifiers.isEmpty()) {
-      throw new NotFoundException();
-    }
-
-    // Access keys are checked against the UAK in the resolved accounts, so we have to check after resolving accounts above.
-    // Group send endorsements are checked earlier; for stories, we don't check permissions at all because only clients check them
-    if (groupSendTokenHeader == null) {
-      checkAccessKeys(combinedUnidentifiedSenderAccessKeys, multiRecipientMessage, resolvedRecipients);
-    }
 
     sendMultiRecipientMessage(multiRecipientMessage,
         resolvedRecipients,
@@ -703,27 +675,6 @@ public class MessageController {
           GroupSendDerivedKeyPair.forExpiration(groupSendFullToken.getExpiration(), serverSecretParams));
     } catch (final VerificationFailedException e) {
       throw new NotAuthorizedException(e);
-    }
-  }
-
-  private void checkAccessKeys(
-      final @NotNull CombinedUnidentifiedSenderAccessKeys accessKeys,
-      final SealedSenderMultiRecipientMessage multiRecipientMessage,
-      final Map<SealedSenderMultiRecipientMessage.Recipient, Account> resolvedRecipients) {
-
-    if (multiRecipientMessage.getRecipients().keySet().stream()
-        .anyMatch(serviceId -> serviceId instanceof ServiceId.Pni)) {
-
-      throw new WebApplicationException("Multi-recipient messages must be addressed to ACI service IDs",
-          Status.UNAUTHORIZED);
-    }
-
-    try {
-      if (!UnidentifiedAccessUtil.checkUnidentifiedAccess(resolvedRecipients.values(), accessKeys.getAccessKeys())) {
-        throw new WebApplicationException(Status.UNAUTHORIZED);
-      }
-    } catch (final IllegalArgumentException ignored) {
-      throw new WebApplicationException(Status.UNAUTHORIZED);
     }
   }
 

@@ -36,20 +36,6 @@ public class UnidentifiedAccessUtil {
   }
 
   /**
-   * Checks whether an action (e.g. sending a message or retrieving pre-keys) may be taken on the collection of target
-   * accounts by an actor presenting the given combined unidentified access key.
-   *
-   * @param targetAccounts the accounts on which an actor wishes to take an action
-   * @param combinedUnidentifiedAccessKey the unidentified access key presented by the actor
-   *
-   * @return {@code true} if an actor presenting the given unidentified access key has permission to take an action on
-   * the target accounts or {@code false} otherwise
-   */
-  public static boolean checkUnidentifiedAccess(final Collection<Account> targetAccounts, final byte[] combinedUnidentifiedAccessKey) {
-    return MessageDigest.isEqual(getCombinedUnidentifiedAccessKey(targetAccounts), combinedUnidentifiedAccessKey);
-  }
-
-  /**
    * Calculates a combined unidentified access key for the given collection of accounts.
    *
    * @param accounts the accounts from which to derive a combined unidentified access key
