@@ -2624,12 +2624,6 @@ paths:
         An unidentifed-access key for all recipients must be provided, unless the message is a story.
       operationId: sendMultiRecipientMessage
       parameters:
-      - name: Unidentified-Access-Key
-        in: header
-        description: The bitwise xor of the unidentified access keys for every recipient
-          of the message. Will be replaced with group send endorsements
-        schema:
-          $ref: "#/components/schemas/CombinedUnidentifiedSenderAccessKeys"
       - name: Group-Send-Token
         in: header
         description: A group send endorsement token covering recipients of this message.
@@ -4213,7 +4207,6 @@ components:
             - STORAGE
             - TRANSFER
             - ATTACHMENT_BACKFILL
-            - SPARSE_POST_QUANTUM_RATCHET
             - USERNAME_CHANGE_SYNC_MESSAGE
             - OPTIONAL_PHONE_NUMBER
             - REPLY_PRIVATELY
@@ -4262,7 +4255,6 @@ components:
             - STORAGE
             - TRANSFER
             - ATTACHMENT_BACKFILL
-            - SPARSE_POST_QUANTUM_RATCHET
             - USERNAME_CHANGE_SYNC_MESSAGE
             - OPTIONAL_PHONE_NUMBER
             - REPLY_PRIVATELY
@@ -5759,12 +5751,6 @@ components:
             that identifies an account and identity within the Signal service.
         devices:
           $ref: "#/components/schemas/StaleDevicesResponse"
-    CombinedUnidentifiedSenderAccessKeys:
-      type: object
-      properties:
-        accessKeys:
-          type: string
-          format: byte
     Recipient:
       type: object
       properties:
@@ -6014,8 +6000,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BadgeSvg"
-        imageUrl:
-          type: string
       description: The displayable badge associated with the level
     BadgeSvg:
       required:
