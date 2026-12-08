@@ -252,6 +252,40 @@ header. If provided, the request will fail with a <code>BAD_AUTHENTICATION</code
   
     <h4 class="title is-5">
       
+        <a href="org.signal.chat.provisioning.html">org.signal.chat.provisioning</a>
+      
+    </h4>
+    
+    <div style="margin-top: -0.5rem; margin-bottom: 2.5rem">
+      <p>Services for exchanging key material and other information needed to transfer or link a new device.</p>
+<p>Expected device-linking (or -transfer) flow:</p>
+<ol>
+<li>
+<p>New (not-yet-registered) device calls ProvisioningAnonymous.OpenProvisioningSession, uploading
+   a public key. The first event on the stream will be an address, which it transmits out of band
+   (i.e. by QR code) to an old device</p>
+</li>
+<li>
+<p>Old device calls Provisioning.GetProvisioningPublicKey with that address to get the public key
+   to encrypt a provisioning envelope with</p>
+</li>
+<li>
+<p>Old device calls Provisioning.SendProvisioningMessage with the same address and an encrypted
+   provisioning envelope; the new device will get the envelope back as the second event on its
+   stream from step 1</p>
+</li>
+<li>
+<p>New device can now proceed with registration/device linking using the data from the
+   provisioning message</p>
+</li>
+</ol>
+<p>(note that RPCs related to the actual registration/linking and managing transfer archives for
+link-and-sync are still handled in REST APIs for now)</p>
+    </div>
+    
+  
+    <h4 class="title is-5">
+      
         <a href="org.signal.chat.purchase.html">org.signal.chat.purchase</a>
       
     </h4>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Protobuf module documentation</title>
+    <link rel="stylesheet" href="static/mystyles.css" />
+    <script src="static/fontawesome.js"></script>
+    <script src="static/lunr.js"></script>
+    <script src="static/theme.js"></script>
+  </head>
+  <body>
+    <div class="container">
+      <nav class="level pt-6 mb-5 pb-2 bottom-border">
+        <div class="level-left">
+          <p class="level-item has-text-centered is-size-3 has-text-weight-medium">
+            <a class="link is-info" href="index.html">
+              Protobuf module documentation
+            </a>
+          </p>
+        </div>
+
+        <div class="level-right">
+          
+          <form action="search.html" class="mr-2 has-text-centered">
+            <input type="text" name="query" class="input mr-3 navbar-search-query-input" placeholder="Search">
+            <input type="submit" class="button is-primary mr-5" value="Search" />
+          </form>
+          
+
+          <p class="level-item has-text-centered is-size-5">
+            <a href="" class="link is-info mr-5" target="_blank">
+              
+              <span>Source</span>
+            </a>
+
+            <button class="theme-toggle" id="theme-toggle" title="Toggles light & dark" aria-label="auto" aria-live="polite" type="button">
+              <svg class="sun-and-moon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+                <mask class="moon" id="moon-mask">
+                  <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                  <circle cx="24" cy="10" r="6" fill="black" />
+                </mask>
+                <circle class="sun" cx="12" cy="12" r="6" mask="url(#moon-mask)" fill="currentColor" />
+                <g class="sun-beams" stroke="currentColor">
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </g>
+              </svg>
+            </button>
+          </p>
+        </div>
+      </nav>
+    </div>
+
+    <div id="main-content" class="container mb-6">
+  <p class="mb-2">
+    <a style="font-size: 0.9em" href="index.html">← Back to packages</a>
+  </p>
+  <h3 class="title is-3">
+    
+    Package <code>org.signal.chat.provisioning</code>
+    
+  </h3>
+
+  <div class="block">
+    
+    <p>
+      <a href="#service-org.signal.chat.provisioning.Provisioning">
+        <span class="tag" style="min-width: 6em">Service</span>
+        <code>Provisioning</code> 
+      </a>
+    </p>
+    
+    <p>
+      <a href="#service-org.signal.chat.provisioning.ProvisioningAnonymous">
+        <span class="tag" style="min-width: 6em">Service</span>
+        <code>ProvisioningAnonymous</code> 
+      </a>
+    </p>
+    
+
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.GetProvisioningPublicKeyRequest">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>GetProvisioningPublicKeyRequest</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.GetProvisioningPublicKeyResponse">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>GetProvisioningPublicKeyResponse</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.OpenProvisioningSessionRequest">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>OpenProvisioningSessionRequest</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.ProvisioningSessionEvent">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>ProvisioningSessionEvent</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.ProvisioningSessionStreamClosed">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>ProvisioningSessionStreamClosed</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.SendProvisioningMessageRequest">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>SendProvisioningMessageRequest</code> 
+        </a>
+      </p>
+      
+    
+      
+      <p>
+        <a href="#message-org.signal.chat.provisioning.SendProvisioningMessageResponse">
+          <span class="tag" style="min-width: 6em">Message</span>
+          <code>SendProvisioningMessageResponse</code> 
+        </a>
+      </p>
+      
+    
+
+    
+  </div>
+
+  <div class="block">
+      <p>Services for exchanging key material and other information needed to transfer or link a new device.</p>
+<p>Expected device-linking (or -transfer) flow:</p>
+<ol>
+<li>
+<p>New (not-yet-registered) device calls ProvisioningAnonymous.OpenProvisioningSession, uploading
+   a public key. The first event on the stream will be an address, which it transmits out of band
+   (i.e. by QR code) to an old device</p>
+</li>
+<li>
+<p>Old device calls Provisioning.GetProvisioningPublicKey with that address to get the public key
+   to encrypt a provisioning envelope with</p>
+</li>
+<li>
+<p>Old device calls Provisioning.SendProvisioningMessage with the same address and an encrypted
+   provisioning envelope; the new device will get the envelope back as the second event on its
+   stream from step 1</p>
+</li>
+<li>
+<p>New device can now proceed with registration/device linking using the data from the
+   provisioning message</p>
+</li>
+</ol>
+<p>(note that RPCs related to the actual registration/linking and managing transfer archives for
+link-and-sync are still handled in REST APIs for now)</p>
+  </div>
+
+  
+
+  <div class="block">
+    <h3 class="title is-3">
+      Services
+    </h3>
+
+    
+    <div>
+      
+
+<h4 class="title is-4 type-heading" id="service-org.signal.chat.provisioning.Provisioning">
+  <a href="#service-org.signal.chat.provisioning.Provisioning" title="org.signal.chat.provisioning.Provisioning">service Provisioning</a>
+  
+</h4>
+
+<div class="block content">
+  <p><p>Provides methods for an established device to send a provisioning message
+to a waiting not-yet-registered device, for linking or device transfer.</p></p>
+</div>
+
+
+<div class="box">
+  <div class="block">
+    <h5 class="title is-5" id="service-org.signal.chat.provisioning.Provisioning-GetProvisioningPublicKey">
+      <a href="#service-org.signal.chat.provisioning.Provisioning-GetProvisioningPublicKey">
+        rpc <code>GetProvisioningPublicKey</code>
+      </a>
+    </h5>
+    Request: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.GetProvisioningPublicKeyRequest"><span title="org.signal.chat.provisioning.GetProvisioningPublicKeyRequest">org.signal.chat.provisioning.GetProvisioningPublicKeyRequest</span>
+    </a></code><br>
+    Response: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.GetProvisioningPublicKeyResponse"><span title="org.signal.chat.provisioning.GetProvisioningPublicKeyResponse">org.signal.chat.provisioning.GetProvisioningPublicKeyResponse</span>
+    </a></code><br>
+  </div>
+
+  
+  <div class="block">
+    <p><p>Gets the full public key identified by a hash that a peer device provided
+in its linking/transfer QR code.</p></p>
+  </div>
+  
+</div>
+
+<div class="box">
+  <div class="block">
+    <h5 class="title is-5" id="service-org.signal.chat.provisioning.Provisioning-SendProvisioningMessage">
+      <a href="#service-org.signal.chat.provisioning.Provisioning-SendProvisioningMessage">
+        rpc <code>SendProvisioningMessage</code>
+      </a>
+    </h5>
+    Request: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.SendProvisioningMessageRequest"><span title="org.signal.chat.provisioning.SendProvisioningMessageRequest">org.signal.chat.provisioning.SendProvisioningMessageRequest</span>
+    </a></code><br>
+    Response: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.SendProvisioningMessageResponse"><span title="org.signal.chat.provisioning.SendProvisioningMessageResponse">org.signal.chat.provisioning.SendProvisioningMessageResponse</span>
+    </a></code><br>
+  </div>
+
+  
+  <div class="block">
+    <p><p>Sends a provisioning message to a waiting peer device.</p></p>
+  </div>
+  
+</div>
+ 
+    </div>
+    
+    <div>
+      
+
+<h4 class="title is-4 type-heading" id="service-org.signal.chat.provisioning.ProvisioningAnonymous">
+  <a href="#service-org.signal.chat.provisioning.ProvisioningAnonymous" title="org.signal.chat.provisioning.ProvisioningAnonymous">service ProvisioningAnonymous</a>
+  
+</h4>
+
+<div class="block content">
+  <p><p>Provides a method for a not-yet-registered device to accept data from a
+peer device to link to or transfer an account.</p></p>
+</div>
+
+
+<div class="box">
+  <div class="block">
+    <h5 class="title is-5" id="service-org.signal.chat.provisioning.ProvisioningAnonymous-OpenProvisioningSession">
+      <a href="#service-org.signal.chat.provisioning.ProvisioningAnonymous-OpenProvisioningSession">
+        rpc <code>OpenProvisioningSession</code>
+      </a>
+    </h5>
+    Request: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.OpenProvisioningSessionRequest"><span title="org.signal.chat.provisioning.OpenProvisioningSessionRequest">org.signal.chat.provisioning.OpenProvisioningSessionRequest</span>
+    </a></code><br>
+    Response: <code><a href="org.signal.chat.provisioning.html#message-org.signal.chat.provisioning.ProvisioningSessionEvent"><span title="org.signal.chat.provisioning.ProvisioningSessionEvent">org.signal.chat.provisioning.ProvisioningSessionEvent</span>
+    </a></code><br>
+  </div>
+
+  
+  <div class="block">
+    <p><p>Uploads a provisioning public key, and waits for a provisioning envelope to be sent by a peer.
+Will send up to two events, one with an address that can be used to fetch the public key and
+send a provisioning envelope, and one with an envelope, in that order. If no other client
+connects and sends a provisioning envelope, the stream will be terminated with a STREAM_CLOSED
+error reason and a ProvisioningSessionStreamClosed message in the error details.</p></p>
+  </div>
+  
+</div>
+ 
+    </div>
+    
+  </div>
+
+  
+
+  
+
+    <h3 class="title is-3">
+      Messages
+    </h3>
+
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.GetProvisioningPublicKeyRequest">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.GetProvisioningPublicKeyRequest" title="org.signal.chat.provisioning.GetProvisioningPublicKeyRequest">message GetProvisioningPublicKeyRequest</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td>1</td>
+      <td>
+        address
+      </td>
+      <td>
+        <code title="bytes">
+          
+          <span>bytes</span>
+        </code>
+      </td>
+      <td class="content"><p>The address of a provisioning session, as supplied by the peer device in a QR code.</p></td>
+      
+    </tr>
+    
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.GetProvisioningPublicKeyResponse">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.GetProvisioningPublicKeyResponse" title="org.signal.chat.provisioning.GetProvisioningPublicKeyResponse">message GetProvisioningPublicKeyResponse</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    
+      
+        
+          <tr class="nohover"><td style="border: 0px"></td></tr>
+          <tr class="nohover">
+            <td class="oneof-heading" colspan="4">
+              <div class="oneof-heading">
+                <strong>oneof response</strong>
+              </div>
+            </td>
+          </tr>
+        
+
+        <tr>
+          <td>
+            1
+          </td>
+          <td>
+            public_key
+          </td>
+          <td>
+            <code title="bytes">
+              
+              <span>bytes</span>
+            </code>
+          </td>
+          <td class="content"><p>The MLKEM-1024 public key to use to encrypt a provisioning message to this device. Its
+SHAKE-256 hash should match the public key hash transmitted out-of-band along with the
+provisioning address from the old device.</p></td>
+          
+        </tr>
+      
+        
+
+        <tr>
+          <td>
+            2
+          </td>
+          <td>
+            not_found
+          </td>
+          <td>
+            <code title="org.signal.chat.errors.NotFound">
+              
+              <a href="org.signal.chat.errors.html#message-org.signal.chat.errors.NotFound"><span title="org.signal.chat.errors.NotFound">org.signal.chat.errors.NotFound</span>
+    </a>
+            </code>
+          </td>
+          <td class="content"><p>There is no active provisioning session identified by this public key hash. Check for a
+rotated QR code and try again.</p></td>
+          
+        </tr>
+      
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.OpenProvisioningSessionRequest">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.OpenProvisioningSessionRequest" title="org.signal.chat.provisioning.OpenProvisioningSessionRequest">message OpenProvisioningSessionRequest</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td>1</td>
+      <td>
+        public_key
+      </td>
+      <td>
+        <code title="bytes">
+          
+          <span>bytes</span>
+        </code>
+      </td>
+      <td class="content"><p>The MLKEM-1024 public key a peer can use to encrypt a provisioning message.</p></td>
+      
+    </tr>
+    
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.ProvisioningSessionEvent">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.ProvisioningSessionEvent" title="org.signal.chat.provisioning.ProvisioningSessionEvent">message ProvisioningSessionEvent</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    
+      
+        
+          <tr class="nohover"><td style="border: 0px"></td></tr>
+          <tr class="nohover">
+            <td class="oneof-heading" colspan="4">
+              <div class="oneof-heading">
+                <strong>oneof response</strong>
+              </div>
+            </td>
+          </tr>
+        
+
+        <tr>
+          <td>
+            1
+          </td>
+          <td>
+            address
+          </td>
+          <td>
+            <code title="bytes">
+              
+              <span>bytes</span>
+            </code>
+          </td>
+          <td class="content"><p>An address that can be used to identify this provisioning session.</p></td>
+          
+        </tr>
+      
+        
+
+        <tr>
+          <td>
+            2
+          </td>
+          <td>
+            envelope
+          </td>
+          <td>
+            <code title="bytes">
+              
+              <span>bytes</span>
+            </code>
+          </td>
+          <td class="content"><p>The envelope uploaded for this key by a peer.</p></td>
+          
+        </tr>
+      
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.ProvisioningSessionStreamClosed">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.ProvisioningSessionStreamClosed" title="org.signal.chat.provisioning.ProvisioningSessionStreamClosed">message ProvisioningSessionStreamClosed</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    
+      
+        
+          <tr class="nohover"><td style="border: 0px"></td></tr>
+          <tr class="nohover">
+            <td class="oneof-heading" colspan="4">
+              <div class="oneof-heading">
+                <strong>oneof reason</strong>
+              </div>
+            </td>
+          </tr>
+        
+
+        <tr>
+          <td>
+            1
+          </td>
+          <td>
+            timeout
+          </td>
+          <td>
+            <code title="google.protobuf.Empty">
+              
+              <span>google.protobuf.Empty</span>
+            </code>
+          </td>
+          <td class="content"></td>
+          
+        </tr>
+      
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.SendProvisioningMessageRequest">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.SendProvisioningMessageRequest" title="org.signal.chat.provisioning.SendProvisioningMessageRequest">message SendProvisioningMessageRequest</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td>1</td>
+      <td>
+        address
+      </td>
+      <td>
+        <code title="bytes">
+          
+          <span>bytes</span>
+        </code>
+      </td>
+      <td class="content"><p>The address of a provisioning session, as supplied by the peer device in a QR code.</p></td>
+      
+    </tr>
+    
+    <tr>
+      <td>2</td>
+      <td>
+        envelope
+      </td>
+      <td>
+        <code title="bytes">
+          
+          <span>bytes</span>
+        </code>
+      </td>
+      <td class="content"><p>The encrypted envelope.</p></td>
+      
+    </tr>
+    
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+      
+      <div class="block">
+        
+
+<h4 class="title is-4 type-heading" id="message-org.signal.chat.provisioning.SendProvisioningMessageResponse">
+  <span>
+    <a href="#message-org.signal.chat.provisioning.SendProvisioningMessageResponse" title="org.signal.chat.provisioning.SendProvisioningMessageResponse">message SendProvisioningMessageResponse</a>
+  
+  </span>
+  
+</h4>
+
+<div class="block content">
+  
+</div>
+
+<table class="table is-fullwidth is-hoverable is-bordered">
+  <thead>
+    <tr>
+      <th></th>
+      <th>Field</th>
+      <th>Type</th>
+      <th>Description</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    
+      
+        
+          <tr class="nohover"><td style="border: 0px"></td></tr>
+          <tr class="nohover">
+            <td class="oneof-heading" colspan="4">
+              <div class="oneof-heading">
+                <strong>oneof response</strong>
+              </div>
+            </td>
+          </tr>
+        
+
+        <tr>
+          <td>
+            1
+          </td>
+          <td>
+            success
+          </td>
+          <td>
+            <code title="google.protobuf.Empty">
+              
+              <span>google.protobuf.Empty</span>
+            </code>
+          </td>
+          <td class="content"><p>The provisioning envelope was delivered to the recipient.</p></td>
+          
+        </tr>
+      
+        
+
+        <tr>
+          <td>
+            2
+          </td>
+          <td>
+            not_found
+          </td>
+          <td>
+            <code title="org.signal.chat.errors.NotFound">
+              
+              <a href="org.signal.chat.errors.html#message-org.signal.chat.errors.NotFound"><span title="org.signal.chat.errors.NotFound">org.signal.chat.errors.NotFound</span>
+    </a>
+            </code>
+          </td>
+          <td class="content"><p>There is no active provisioning session identified by this public key
+hash. Check for a rotated QR code and try again.</p></td>
+          
+        </tr>
+      
+    
+  </tbody>
+</table>
+ 
+      </div>
+      
+    
+
+  
+
+  
+
+</div>
+
+    <footer class="footer">
+      <div class="content has-text-centered">
+        
+        <p>Built with <strong><a href="https://github.com/markvincze/sabledocs" target="_blank">sabledocs</a></strong>.</p>
+      </div>
+    </footer>
+  </body>
+</html>
