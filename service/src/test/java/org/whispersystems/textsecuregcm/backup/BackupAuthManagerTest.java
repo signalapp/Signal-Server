@@ -55,7 +55,6 @@ import org.signal.libsignal.zkgroup.receipts.ServerZkReceiptOperations;
 import org.whispersystems.textsecuregcm.auth.RedemptionRange;
 import org.whispersystems.textsecuregcm.controllers.RateLimitExceededException;
 import org.whispersystems.textsecuregcm.experiment.ExperimentEnrollmentManager;
-import org.whispersystems.textsecuregcm.identity.IdentityType;
 import org.whispersystems.textsecuregcm.limits.RateLimiter;
 import org.whispersystems.textsecuregcm.limits.RateLimiterConfig;
 import org.whispersystems.textsecuregcm.limits.RateLimiters;
@@ -184,7 +183,7 @@ public class BackupAuthManagerTest {
 
     assertThat(creds).hasSize(2);
     assertThat(requestContext
-        .receiveResponse(creds.getFirst().credential(), range.iterator().next(), backupAuthTestUtil.params.getPublicParams())
+        .receiveResponse(creds.getFirst().credential(), range.iterator().next(), credentialType, backupAuthTestUtil.params.getPublicParams())
         .getBackupLevel())
         .isEqualTo(BackupLevel.PAID);
   }
@@ -244,7 +243,7 @@ public class BackupAuthManagerTest {
     Instant redemptionTime = clock.instant().truncatedTo(ChronoUnit.DAYS);
     for (BackupAuthManager.Credential cred : creds) {
       assertThat(requestContext
-          .receiveResponse(cred.credential(), redemptionTime, backupAuthTestUtil.params.getPublicParams())
+          .receiveResponse(cred.credential(), redemptionTime, credentialType, backupAuthTestUtil.params.getPublicParams())
           .getBackupLevel())
           .isEqualTo(backupLevel);
       assertThat(cred.redemptionTime().getEpochSecond()).isEqualTo(redemptionTime.getEpochSecond());
@@ -277,7 +276,7 @@ public class BackupAuthManagerTest {
       final BackupLevel level = i < 5 ? BackupLevel.PAID : BackupLevel.FREE;
       final BackupAuthManager.Credential cred = creds.get(i);
       assertThat(requestContext
-          .receiveResponse(cred.credential(), redemptionTime, backupAuthTestUtil.params.getPublicParams())
+          .receiveResponse(cred.credential(), redemptionTime, BackupCredentialType.MESSAGES, backupAuthTestUtil.params.getPublicParams())
           .getBackupLevel())
           .isEqualTo(level);
       assertThat(cred.redemptionTime().getEpochSecond()).isEqualTo(redemptionTime.getEpochSecond());

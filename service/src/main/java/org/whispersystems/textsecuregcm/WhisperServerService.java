@@ -157,7 +157,6 @@ import org.whispersystems.textsecuregcm.filters.RemoteAddressFilter;
 import org.whispersystems.textsecuregcm.filters.RemoteDeprecationFilter;
 import org.whispersystems.textsecuregcm.filters.RequestStatisticsFilter;
 import org.whispersystems.textsecuregcm.filters.RestDeprecationFilter;
-import org.whispersystems.textsecuregcm.filters.StripContentLengthOnConnectFilter;
 import org.whispersystems.textsecuregcm.filters.TimestampResponseFilter;
 import org.whispersystems.textsecuregcm.grpc.AccountsAnonymousGrpcService;
 import org.whispersystems.textsecuregcm.grpc.AccountsGrpcService;
@@ -1378,7 +1377,6 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
           container.addMapping(websocketServletPath, webSocketServlet);
           container.addMapping(provisioningWebsocketServletPath, provisioningServlet);
 
-          PriorityFilter.ensureFilter(servletContext, new StripContentLengthOnConnectFilter());
           PriorityFilter.ensureFilter(servletContext, new TimestampResponseFilter());
           PriorityFilter.ensureFilter(servletContext, new RemoteAddressFilter());
           PriorityFilter.ensureFilter(servletContext, remoteDeprecationFilter);

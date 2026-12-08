@@ -47,7 +47,7 @@ public class BackupAuthTestUtil {
   }
 
   public BackupAuthCredentialPresentation getPresentation(
-      GenericServerSecretParams params, final BackupLevel backupLevel, final byte[] backupKey, final UUID aci)
+      final GenericServerSecretParams params, final BackupLevel backupLevel, final byte[] backupKey, final UUID aci)
       throws VerificationFailedException {
     final Instant redemptionTime = clock.instant().truncatedTo(ChronoUnit.DAYS);
     final BackupAuthCredentialRequestContext ctx = BackupAuthCredentialRequestContext.create(backupKey, aci);
@@ -55,6 +55,7 @@ public class BackupAuthTestUtil {
             ctx.getRequest()
                 .issueCredential(clock.instant().truncatedTo(ChronoUnit.DAYS), backupLevel, BackupCredentialType.MESSAGES, params),
             redemptionTime,
+            BackupCredentialType.MESSAGES,
             params.getPublicParams())
         .present(params.getPublicParams());
   }

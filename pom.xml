@@ -45,7 +45,7 @@
   </modules>
 
   <properties>
-    <aws.sdk2.version>2.59.11</aws.sdk2.version>
+    <aws.sdk2.version>2.59.16</aws.sdk2.version>
     <braintree.version>3.56.0</braintree.version>
     <!-- Weird stuff happens with parameter annotation counts under Java 27 with versions of Byte Buddy older than
     1.18.9, so we need to pull in a newer version than we'd get via Dropwizard -> Mockito -> Byte Buddy. We can drop
@@ -66,17 +66,17 @@
     <httpclient.version>4.5.14</httpclient.version>
     <jackson.version>2.23.0</jackson.version>
     <java-otp.version>1.0.0</java-otp.version>
-    <jetty.version>12.1.9</jetty.version>
+    <jetty.version>12.1.16</jetty.version>
     <junit.version>6.1.3</junit.version>
     <junit-pioneer.version>2.3.0</junit-pioneer.version>
     <jsr305.version>3.0.2</jsr305.version>
-    <kotlin.version>2.4.21</kotlin.version>
+    <kotlin.version>2.5.0</kotlin.version>
     <!-- dropwizard references a constant removed in 1.6. See also: dependabot.yml -->
     <logback.version>1.5.38</logback.version>
     <!-- logback-access-common 2.0.14+ requires logback 1.6; 2.0.13 is built against logback 1.5.38. See also: dependabot.yml -->
     <logback-access-common.version>2.0.13</logback-access-common.version>
     <lettuce.version>7.9.0.RELEASE</lettuce.version>
-    <libphonenumber.version>9.0.44</libphonenumber.version>
+    <libphonenumber.version>9.0.45</libphonenumber.version>
     <log4j-bom.version>2.26.1</log4j-bom.version>
     <luajava.version>4.1.0</luajava.version>
     <micrometer.version>1.18.0</micrometer.version>
@@ -95,7 +95,7 @@
     <stripe.version>34.2.0</stripe.version>
     <swagger.version>2.2.56</swagger.version>
     <testcontainers.version>2.0.5</testcontainers.version>
-    <webauthn4j.version>0.32.0.RELEASE</webauthn4j.version>
+    <webauthn4j.version>0.32.1.RELEASE</webauthn4j.version>
 
     <!-- Images to use in tests via testcontainers. See also: prepull-testcontainers-images <profile>  -->
     <dynamodb.image>amazon/dynamodb-local:3.3.1@sha256:ff89bd48ff32cd8d9be5fee8873b65b8854dc408f1afe881be6eb00247bc0dab</dynamodb.image>
@@ -323,7 +323,7 @@
       <dependency>
         <groupId>org.signal</groupId>
         <artifactId>libsignal-server</artifactId>
-        <version>0.108.7</version>
+        <version>0.109.0</version>
       </dependency>
       <dependency>
         <groupId>org.signal</groupId>
@@ -401,7 +401,7 @@
       <dependency>
         <groupId>org.bouncycastle</groupId>
         <artifactId>bcprov-jdk18on</artifactId>
-        <version>1.86</version>
+        <version>1.87</version>
       </dependency>
       <dependency>
         <groupId>org.javassist</groupId>
@@ -543,7 +543,7 @@
         <plugin>
           <groupId>com.google.cloud.tools</groupId>
           <artifactId>jib-maven-plugin</artifactId>
-          <version>3.5.2</version>
+          <version>3.5.3</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -573,7 +573,7 @@
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>exec-maven-plugin</artifactId>
-          <version>3.7.0</version>
+          <version>3.8.0</version>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
