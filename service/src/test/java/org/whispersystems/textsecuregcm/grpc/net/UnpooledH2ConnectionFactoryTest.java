@@ -33,6 +33,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.whispersystems.textsecuregcm.tests.util.NetworkHelper;
 
@@ -74,6 +76,7 @@ class UnpooledH2ConnectionFactoryTest {
   }
 
   @Test
+  @DisabledOnOs(value = OS.MAC, disabledReason = "macOS doesn't support multiple local addresses")
   void localSocketsUseMultipleBindAddresses() throws Exception {
     final EventLoop eventLoop = callerEventLoopGroup.next();
     for (int i = 0; i < 100; i++) {

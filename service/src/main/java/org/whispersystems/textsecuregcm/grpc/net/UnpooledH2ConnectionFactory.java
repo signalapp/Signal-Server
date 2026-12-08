@@ -28,14 +28,13 @@ import io.netty.handler.codec.http2.Http2MultiplexHandler;
 import io.netty.handler.codec.http2.Http2Settings;
 import io.netty.util.concurrent.EventExecutor;
 import java.net.Inet4Address;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
-import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
+import org.apache.commons.lang3.SystemUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -103,8 +102,8 @@ public class UnpooledH2ConnectionFactory implements H2ConnectionFactory {
     if (targetAddress instanceof InetSocketAddress inetTargetAddress &&
         inetTargetAddress.getAddress() instanceof Inet4Address inet4TargetAddress &&
         inet4TargetAddress.isLoopbackAddress()) {
-      bootstrap.localAddress(
-          new InetSocketAddress(InetAddresses.fromInteger(ThreadLocalRandom.current().nextInt(0x7f000001, 0x7fffffff)), 0));
+
+      bootstrap.localAddress(chooseLocalAddress(0));
     }
 
     return bootstrap
@@ -114,6 +113,17 @@ public class UnpooledH2ConnectionFactory implements H2ConnectionFactory {
               .tag(BACKEND_TAG, targetAddress.toString())
               .tag("outcome", connectFuture.isSuccess() ? "success" : "failure")
               .register(Metrics.globalRegistry)));
+  }
+
+  @SuppressWarnings("SameParameterValue")
+  private static InetSocketAddress chooseLocalAddress(final int port) {
+    // By default, the only local address available under macOS is 127.0.0.1
+    if (SystemUtils.IS_OS_MAC) {
+      return new InetSocketAddress(InetAddresses.forString("127.0.0.1"), port);
+    }
+
+    // Choose a random address in the 127.0.0.0/8 range
+    return new InetSocketAddress(InetAddresses.fromInteger(ThreadLocalRandom.current().nextInt(0x7f000001, 0x7fffffff)), port);
   }
 
   @Override
