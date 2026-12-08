@@ -7,26 +7,28 @@ syntax = "proto3";
 
 option java_multiple_files = true;
 
-// Services for exchanging key material and other information needed to transfer or link a new device.
+// Services for exchanging key material and other information needed to link a new device or
+// transfer data to a new device.
 //
-// Expected device-linking (or -transfer) flow:
+// The expected flow for linking a new device (or starting a device transfer):
 //
-// 1. New (not-yet-registered) device calls ProvisioningAnonymous.OpenProvisioningSession, uploading
-//    a public key. The first event on the stream will be an address, which it transmits out of band
-//    (i.e. by QR code) to an old device
+// 1. New (not-yet-registered) device calls `ProvisioningAnonymous.OpenProvisioningSession`,
+//    uploading a public key as part of the request. The response is a stream of events; the first
+//    event on the stream will be a "provisioning address," which the new device transmits out of
+//    band (i.e. by QR code) to an existing device.
 //
-// 2. Old device calls Provisioning.GetProvisioningPublicKey with that address to get the public key
-//    to encrypt a provisioning envelope with
+// 2. Existing device calls `Provisioning.GetProvisioningPublicKey` with the provisioning address
+//    to get the public key for encrypting provisioning messages
 //
-// 3. Old device calls Provisioning.SendProvisioningMessage with the same address and an encrypted
-//    provisioning envelope; the new device will get the envelope back as the second event on its
-//    stream from step 1
+// 3. Existing device calls `Provisioning.SendProvisioningMessage` with the provisioning address
+//    and a provisioning envelope encrypted with the public key; the new device will receive the
+//    message as the second event on its stream from `OpenProvisioningSession`
 //
-// 4. New device can now proceed with registration/device linking using the data from the
-//    provisioning message
+// 4. New device can now proceed with device linking/transfer using the data from the provisioning
+//    message
 //
-// (note that RPCs related to the actual registration/linking and managing transfer archives for
-// link-and-sync are still handled in REST APIs for now)
+// (note that RPCs related to the actual registration/linking and managing transfer archives are
+// still handled in REST APIs for now)
 package org.signal.chat.provisioning;
 
 import "google/protobuf/empty.proto";
@@ -35,16 +37,17 @@ import "org/signal/chat/errors.proto";
 import "org/signal/chat/require.proto";
 import "org/signal/chat/tag.proto";
 
-// Provides a method for a not-yet-registered device to accept data from a
-// peer device to link to or transfer an account.
+// Provides methods for a new device to receive data from an existing device to facilitate device
+// linking or data transfer.
 service ProvisioningAnonymous {
   option (require.auth) = AUTH_ONLY_ANONYMOUS;
 
-  // Uploads a provisioning public key, and waits for a provisioning envelope to be sent by a peer.
-  // Will send up to two events, one with an address that can be used to fetch the public key and
-  // send a provisioning envelope, and one with an envelope, in that order. If no other client
-  // connects and sends a provisioning envelope, the stream will be terminated with a STREAM_CLOSED
-  // error reason and a ProvisioningSessionStreamClosed message in the error details.
+  // Uploads a provisioning public key and waits for a provisioning message to be sent by a peer.
+  // The response stream will yield up to two events: first, an event with a "provisioning address"
+  // used in later steps, and then an event with an encrypted provisioning message. If no other
+  // client connects and sends a provisioning message, the stream will be terminated with a
+  // `STREAM_CLOSED` error reason and a `ProvisioningSessionStreamClosed` message in the error
+  // details.
   rpc OpenProvisioningSession(OpenProvisioningSessionRequest)
     returns (stream ProvisioningSessionEvent);
 }
@@ -56,23 +59,24 @@ message OpenProvisioningSessionRequest {
 
 message ProvisioningSessionEvent {
   oneof response {
-    // An address that can be used to identify this provisioning session.
+    // A provisioning address that can be used to identify this session.
     bytes address = 1;
 
-    // The envelope uploaded for this key by a peer.
-    bytes envelope = 2;
+    // The encrypted provisioning message sent by a peer.
+    bytes message = 2;
   }
 }
 
 message ProvisioningSessionStreamClosed {
-  // The configured timeout elapsed without another client successfully transmitting a provisioning envelope.
   oneof reason {
+    // The configured timeout elapsed without another client successfully transmitting a
+    // provisioning message.
     google.protobuf.Empty timeout = 1;
   }
 }
 
-// Provides methods for an established device to send a provisioning message
-// to a waiting not-yet-registered device, for linking or device transfer.
+// Provides methods for an established device to send a provisioning message to a new device to
+// device to facilitate device linking or data transfer to a new device.
 service Provisioning {
   option (require.auth) = AUTH_ONLY_AUTHENTICATED;
 
@@ -98,8 +102,9 @@ message GetProvisioningPublicKeyResponse {
     // provisioning address from the old device.
     bytes public_key = 1;
 
-    // There is no active provisioning session identified by this public key hash. Check for a
-    // rotated QR code and try again.
+    // There is no active provisioning session identified by the given address. The previous session
+    // may have expired, and callers should check for a new session (i.e. a refreshed QR code) and
+    // try again with the new address.
     errors.NotFound not_found = 2 [(tag.reason) = "not_found"];
   }
 }
@@ -108,8 +113,8 @@ message SendProvisioningMessageRequest {
   // The address of a provisioning session, as supplied by the peer device in a QR code.
   bytes address = 1 [(require.exactlySize) = 16];
 
-  // The encrypted envelope.
-  bytes envelope = 2 [(require.size).max = 262144];
+  // The encrypted provisioning message.
+  bytes envelope = 2 [(require.size).max = 98304];
 }
 
 message SendProvisioningMessageResponse {
@@ -117,8 +122,10 @@ message SendProvisioningMessageResponse {
     // The provisioning envelope was delivered to the recipient.
     google.protobuf.Empty success = 1;
 
-    // There is no active provisioning session identified by this public key
-    // hash. Check for a rotated QR code and try again.
+    // There is no active provisioning session identified by the given provisioning address. The
+    // previous session may have expired, and callers should check for a new session (i.e. a
+    // refreshed QR code) and try again with the new address (starting by fetching a new public
+    // key).
     errors.NotFound not_found = 2 [(tag.reason) = "not_found"];
   }
 }
