@@ -7,6 +7,7 @@ package org.whispersystems.textsecuregcm.push;
 
 import static org.whispersystems.textsecuregcm.metrics.MetricsUtil.name;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.dropwizard.lifecycle.Managed;
@@ -153,5 +154,10 @@ public class ProvisioningManager extends RedisPubSubAdapter<byte[], byte[]> impl
 
   private static byte[] getProvisioningAddressKey(final String provisioningAddress) {
     return ("pq_link_pk::" + provisioningAddress).getBytes(StandardCharsets.UTF_8);
+  }
+
+  @VisibleForTesting
+  public int listenerCount() {
+    return listenersByProvisioningAddress.size();
   }
 }

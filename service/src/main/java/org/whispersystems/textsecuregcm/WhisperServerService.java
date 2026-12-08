@@ -191,6 +191,8 @@ import org.whispersystems.textsecuregcm.grpc.PaymentsGrpcService;
 import org.whispersystems.textsecuregcm.grpc.ProductConfigurationGrpcService;
 import org.whispersystems.textsecuregcm.grpc.ProfileAnonymousGrpcService;
 import org.whispersystems.textsecuregcm.grpc.ProfileGrpcService;
+import org.whispersystems.textsecuregcm.grpc.ProvisioningAnonymousGrpcService;
+import org.whispersystems.textsecuregcm.grpc.ProvisioningGrpcService;
 import org.whispersystems.textsecuregcm.grpc.RemoteConfigurationGrpcService;
 import org.whispersystems.textsecuregcm.grpc.RequestAttributesInterceptor;
 import org.whispersystems.textsecuregcm.grpc.SubscriptionsGrpcService;
@@ -1147,7 +1149,8 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
             new RemoteConfigurationGrpcService(remoteConfigsManager, profileBadgeConverter,
                 config.getBadges().getBadges().stream()
                     .map(BadgeConfiguration::getId)
-                    .toList()))
+                    .toList()),
+            new ProvisioningGrpcService(provisioningManager, rateLimiters))
         .map(bindableService -> ServerInterceptors.intercept(bindableService,
             // Note: interceptors run in the reverse order they are added; the remote deprecation filter
             // depends on the user-agent context so it has to come first here!
@@ -1180,7 +1183,8 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
                 config.getBackupConfiguration().maxTotalMediaSize()),
             new OneTimeDonationsGrpcService(config.getOneTimeDonations(), stripeManager, braintreeManager,
                 payPalDonationsTranslator, oneTimeDonationsManager, issuedReceiptsManager,
-                zkReceiptOperations, clock, rateLimiters, donationPermitsManager))
+                zkReceiptOperations, clock, rateLimiters, donationPermitsManager),
+            new ProvisioningAnonymousGrpcService(provisioningManager, Duration.ofSeconds(90)))
         .map(bindableService -> ServerInterceptors.intercept(bindableService,
             // Note: interceptors run in the reverse order they are added; the remote deprecation filter
             // depends on the user-agent context so it has to come first here!

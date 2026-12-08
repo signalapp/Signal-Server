@@ -114,7 +114,7 @@ message SendProvisioningMessageRequest {
   bytes address = 1 [(require.exactlySize) = 16];
 
   // The encrypted provisioning message.
-  bytes envelope = 2 [(require.size).max = 98304];
+  bytes message = 2 [(require.size).max = 98304];
 }
 
 message SendProvisioningMessageResponse {
