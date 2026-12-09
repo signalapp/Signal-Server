@@ -24,6 +24,7 @@ import io.dropwizard.core.setup.Bootstrap;
 import io.dropwizard.core.setup.Environment;
 import io.dropwizard.jetty.HttpsConnectorFactory;
 import io.dropwizard.lifecycle.setup.LifecycleEnvironment;
+import io.grpc.DecompressorRegistry;
 import io.grpc.ServerBuilder;
 import io.grpc.ServerInterceptors;
 import io.grpc.ServerServiceDefinition;
@@ -1215,7 +1216,8 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
         .bossEventLoopGroup(omnibusLocalEventLoopGroup.getEventLoopGroup())
         .workerEventLoopGroup(omnibusLocalEventLoopGroup.getEventLoopGroup())
         .executor(ManagedExecutors.newVirtualThreadPerTaskExecutor("managed-grpc-virtual-thread", environment))
-        .addStreamTracerFactory(new MetricServerStreamTracer.Factory());
+        .addStreamTracerFactory(new MetricServerStreamTracer.Factory())
+        .decompressorRegistry(DecompressorRegistry.emptyInstance());
     authenticatedServices.forEach(serverBuilder::addService);
     unauthenticatedServices.forEach(serverBuilder::addService);
     final ManagedGrpcServer localGrpcServer = new ManagedGrpcServer(serverBuilder.build());
