@@ -154,30 +154,32 @@
   </div>
 
   <div class="block">
-      <p>Services for exchanging key material and other information needed to transfer or link a new device.</p>
-<p>Expected device-linking (or -transfer) flow:</p>
+      <p>Services for exchanging key material and other information needed to link a new device or
+transfer data to a new device.</p>
+<p>The expected flow for linking a new device (or starting a device transfer):</p>
 <ol>
 <li>
-<p>New (not-yet-registered) device calls ProvisioningAnonymous.OpenProvisioningSession, uploading
-   a public key. The first event on the stream will be an address, which it transmits out of band
-   (i.e. by QR code) to an old device</p>
+<p>New (not-yet-registered) device calls <code>ProvisioningAnonymous.OpenProvisioningSession</code>,
+   uploading a public key as part of the request. The response is a stream of events; the first
+   event on the stream will be a "provisioning address," which the new device transmits out of
+   band (i.e. by QR code) to an existing device.</p>
 </li>
 <li>
-<p>Old device calls Provisioning.GetProvisioningPublicKey with that address to get the public key
-   to encrypt a provisioning envelope with</p>
+<p>Existing device calls <code>Provisioning.GetProvisioningPublicKey</code> with the provisioning address
+   to get the public key for encrypting provisioning messages</p>
 </li>
 <li>
-<p>Old device calls Provisioning.SendProvisioningMessage with the same address and an encrypted
-   provisioning envelope; the new device will get the envelope back as the second event on its
-   stream from step 1</p>
+<p>Existing device calls <code>Provisioning.SendProvisioningMessage</code> with the provisioning address
+   and a provisioning envelope encrypted with the public key; the new device will receive the
+   message as the second event on its stream from <code>OpenProvisioningSession</code></p>
 </li>
 <li>
-<p>New device can now proceed with registration/device linking using the data from the
-   provisioning message</p>
+<p>New device can now proceed with device linking/transfer using the data from the provisioning
+   message</p>
 </li>
 </ol>
-<p>(note that RPCs related to the actual registration/linking and managing transfer archives for
-link-and-sync are still handled in REST APIs for now)</p>
+<p>(note that RPCs related to the actual registration/linking and managing transfer archives are
+still handled in REST APIs for now)</p>
   </div>
 
   
@@ -197,8 +199,8 @@ link-and-sync are still handled in REST APIs for now)</p>
 </h4>
 
 <div class="block content">
-  <p><p>Provides methods for an established device to send a provisioning message
-to a waiting not-yet-registered device, for linking or device transfer.</p></p>
+  <p><p>Provides methods for an established device to send a provisioning message to a new device to
+device to facilitate device linking or data transfer to a new device.</p></p>
 </div>
 
 
@@ -254,8 +256,8 @@ in its linking/transfer QR code.</p></p>
 </h4>
 
 <div class="block content">
-  <p><p>Provides a method for a not-yet-registered device to accept data from a
-peer device to link to or transfer an account.</p></p>
+  <p><p>Provides methods for a new device to receive data from an existing device to facilitate device
+linking or data transfer.</p></p>
 </div>
 
 
@@ -274,11 +276,12 @@ peer device to link to or transfer an account.</p></p>
 
   
   <div class="block">
-    <p><p>Uploads a provisioning public key, and waits for a provisioning envelope to be sent by a peer.
-Will send up to two events, one with an address that can be used to fetch the public key and
-send a provisioning envelope, and one with an envelope, in that order. If no other client
-connects and sends a provisioning envelope, the stream will be terminated with a STREAM_CLOSED
-error reason and a ProvisioningSessionStreamClosed message in the error details.</p></p>
+    <p><p>Uploads a provisioning public key and waits for a provisioning message to be sent by a peer.
+The response stream will yield up to two events: first, an event with a "provisioning address"
+used in later steps, and then an event with an encrypted provisioning message. If no other
+client connects and sends a provisioning message, the stream will be terminated with a
+<code>STREAM_CLOSED</code> error reason and a <code>ProvisioningSessionStreamClosed</code> message in the error
+details.</p></p>
   </div>
   
 </div>
@@ -422,8 +425,9 @@ provisioning address from the old device.</p></td>
     </a>
             </code>
           </td>
-          <td class="content"><p>There is no active provisioning session identified by this public key hash. Check for a
-rotated QR code and try again.</p></td>
+          <td class="content"><p>There is no active provisioning session identified by the given address. The previous session
+may have expired, and callers should check for a new session (i.e. a refreshed QR code) and
+try again with the new address.</p></td>
           
         </tr>
       
@@ -538,7 +542,7 @@ rotated QR code and try again.</p></td>
               <span>bytes</span>
             </code>
           </td>
-          <td class="content"><p>An address that can be used to identify this provisioning session.</p></td>
+          <td class="content"><p>A provisioning address that can be used to identify this session.</p></td>
           
         </tr>
       
@@ -549,7 +553,7 @@ rotated QR code and try again.</p></td>
             2
           </td>
           <td>
-            envelope
+            message
           </td>
           <td>
             <code title="bytes">
@@ -557,7 +561,7 @@ rotated QR code and try again.</p></td>
               <span>bytes</span>
             </code>
           </td>
-          <td class="content"><p>The envelope uploaded for this key by a peer.</p></td>
+          <td class="content"><p>The encrypted provisioning message sent by a peer.</p></td>
           
         </tr>
       
@@ -622,7 +626,8 @@ rotated QR code and try again.</p></td>
               <span>google.protobuf.Empty</span>
             </code>
           </td>
-          <td class="content"></td>
+          <td class="content"><p>The configured timeout elapsed without another client successfully transmitting a
+provisioning message.</p></td>
           
         </tr>
       
@@ -679,7 +684,7 @@ rotated QR code and try again.</p></td>
     <tr>
       <td>2</td>
       <td>
-        envelope
+        message
       </td>
       <td>
         <code title="bytes">
@@ -687,7 +692,7 @@ rotated QR code and try again.</p></td>
           <span>bytes</span>
         </code>
       </td>
-      <td class="content"><p>The encrypted envelope.</p></td>
+      <td class="content"><p>The encrypted provisioning message.</p></td>
       
     </tr>
     
@@ -772,8 +777,10 @@ rotated QR code and try again.</p></td>
     </a>
             </code>
           </td>
-          <td class="content"><p>There is no active provisioning session identified by this public key
-hash. Check for a rotated QR code and try again.</p></td>
+          <td class="content"><p>There is no active provisioning session identified by the given provisioning address. The
+previous session may have expired, and callers should check for a new session (i.e. a
+refreshed QR code) and try again with the new address (starting by fetching a new public
+key).</p></td>
           
         </tr>
       
