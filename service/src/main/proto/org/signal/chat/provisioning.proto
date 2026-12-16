@@ -53,8 +53,8 @@ service ProvisioningAnonymous {
 }
 
 message OpenProvisioningSessionRequest {
-  // The MLKEM-1024 public key a peer can use to encrypt a provisioning message.
-  bytes public_key = 1 [(require.exactlySize) = 1568];
+  // The MLKEM1024-P384 public key a peer can use to encrypt a provisioning message.
+  bytes public_key = 1 [(require.exactlySize) = 1665];
 }
 
 message ProvisioningSessionEvent {
@@ -97,7 +97,7 @@ message GetProvisioningPublicKeyRequest {
 
 message GetProvisioningPublicKeyResponse {
   oneof response {
-    // The MLKEM-1024 public key to use to encrypt a provisioning message to this device. Its
+    // The MLKEM1024-P384 public key to use to encrypt a provisioning message to this device. Its
     // SHAKE-256 hash should match the public key hash transmitted out-of-band along with the
     // provisioning address from the old device.
     bytes public_key = 1;

@@ -28,7 +28,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
-import org.mockito.Mock;
 import org.signal.chat.provisioning.GetProvisioningPublicKeyRequest;
 import org.signal.chat.provisioning.GetProvisioningPublicKeyResponse;
 import org.signal.chat.provisioning.OpenProvisioningSessionRequest;
@@ -108,7 +107,7 @@ class ProvisioningGrpcServiceTest {
 
   @Test
   public void success() {
-    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1568));
+    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1665));
     final ByteString provisioningMessage = ByteString.copyFrom(TestRandomUtil.nextBytes(64));
 
     final OpenProvisioningSessionRequest openProvisioningSessionRequest = OpenProvisioningSessionRequest.newBuilder()
@@ -144,7 +143,7 @@ class ProvisioningGrpcServiceTest {
 
   @Test
   public void noSender() {
-    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1568));
+    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1665));
 
     final OpenProvisioningSessionRequest openProvisioningSessionRequest = OpenProvisioningSessionRequest.newBuilder()
         .setPublicKey(publicKey)
@@ -182,7 +181,7 @@ class ProvisioningGrpcServiceTest {
   public void rateLimited() throws Exception {
     doThrow(new RateLimitExceededException(Duration.ofSeconds(1))).when(rateLimiter).validate(any(UUID.class));
 
-    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1568));
+    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1665));
     final ByteString provisioningMessage = ByteString.copyFrom(TestRandomUtil.nextBytes(64));
 
     final OpenProvisioningSessionRequest openProvisioningSessionRequest = OpenProvisioningSessionRequest.newBuilder()
@@ -219,7 +218,7 @@ class ProvisioningGrpcServiceTest {
   public void wrongDevice() throws Exception {
     mockAuthenticationInterceptor.setAuthenticatedDevice(AuthHelper.VALID_UUID, (byte) 2);
 
-    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1568));
+    final ByteString publicKey = ByteString.copyFrom(TestRandomUtil.nextBytes(1665));
     final ByteString provisioningMessage = ByteString.copyFrom(TestRandomUtil.nextBytes(64));
 
     final OpenProvisioningSessionRequest openProvisioningSessionRequest = OpenProvisioningSessionRequest.newBuilder()
