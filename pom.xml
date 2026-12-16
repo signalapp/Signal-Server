@@ -576,6 +576,17 @@
         </plugins>
       </build>
     </profile>
+    <profile>
+      <!--
+          Temurin doesn't publish images until all platforms have finished acceptance testing, which can be several days
+          after a JDK update is released. This image contains an OpenJDK (jdk.java.net) JRE, so that we can deploy updates
+          as quickly as they are available.
+        -->
+      <id>signalapp-java-image</id>
+      <properties>
+        <docker.image>ghcr.io/signalapp/java-images:27-resolute@sha256:df7a3118d7daa7f5fb9dd0c7d5d9caafcef272fef5ba2847b5ca269e0e8fed1b</docker.image>
+      </properties>
+    </profile>
   </profiles>
 
   <build>
