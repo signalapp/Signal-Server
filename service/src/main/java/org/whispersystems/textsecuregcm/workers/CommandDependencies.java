@@ -42,7 +42,6 @@ import org.whispersystems.textsecuregcm.configuration.FoundationDbExternalClient
 import org.whispersystems.textsecuregcm.configuration.dynamic.DynamicConfiguration;
 import org.whispersystems.textsecuregcm.controllers.SecureStorageController;
 import org.whispersystems.textsecuregcm.controllers.SecureValueRecovery2Controller;
-import org.whispersystems.textsecuregcm.experiment.ExperimentEnrollmentManager;
 import org.whispersystems.textsecuregcm.limits.RateLimiters;
 import org.whispersystems.textsecuregcm.metrics.MetricsUtil;
 import org.whispersystems.textsecuregcm.metrics.MicrometerAwsSdkMetricPublisher;
@@ -92,8 +91,6 @@ import org.whispersystems.textsecuregcm.storage.foundationdb.VersionstampUUIDCip
 import org.whispersystems.textsecuregcm.util.ManagedAwsCrt;
 import org.whispersystems.textsecuregcm.util.ManagedExecutors;
 import org.whispersystems.textsecuregcm.util.ResilienceUtil;
-import reactor.core.scheduler.Scheduler;
-import reactor.core.scheduler.Schedulers;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.dynamodb.DynamoDbAsyncClient;
@@ -209,8 +206,6 @@ public record CommandDependencies(
         new DynamicConfigurationManager<>(
             configuration.getDynamicConfig().build(awsCredentialsProvider, dynamicConfigurationExecutor), DynamicConfiguration.class);
     dynamicConfigurationManager.start();
-    ExperimentEnrollmentManager experimentEnrollmentManager =
-        new ExperimentEnrollmentManager(dynamicConfigurationManager);
 
     final ClientResources.Builder redisClientResourcesBuilder = ClientResources.builder();
 
@@ -221,8 +216,6 @@ public record CommandDependencies(
     FaultTolerantRedisClient pubsubClient =
         configuration.getRedisPubSubConfiguration().build("pubsub", redisClientResourcesBuilder.build());
 
-    Scheduler messageDeliveryScheduler = Schedulers.fromExecutorService(
-        environment.lifecycle().executorService("messageDelivery").minThreads(4).maxThreads(4).build());
     ExecutorService messageDeletionExecutor = ExecutorServiceBuilder.of(environment, "messageDeletion")
         .minThreads(4).maxThreads(4).build();
     ExecutorService secureValueRecoveryServiceExecutor = ExecutorServiceBuilder.of(environment, "secureValueRecoveryService")
@@ -237,10 +230,6 @@ public record CommandDependencies(
         .maxThreads(1).minThreads(1).build();
     ExecutorService fcmSenderExecutor = ExecutorServiceBuilder.of(environment, "fcmSender")
         .maxThreads(16).minThreads(16).build();
-    ExecutorService clientEventExecutor = ManagedExecutors.newVirtualThreadPerTaskExecutor(
-      "clientEvent", configuration.getVirtualThreadConfiguration().maxConcurrentThreadsPerExecutor(), environment);
-    ExecutorService asyncOperationQueueingExecutor = ExecutorServiceBuilder.of(environment, "asyncOperationQueueing")
-        .minThreads(1).maxThreads(1).build();
     ExecutorService disconnectionRequestListenerExecutor = ManagedExecutors.newVirtualThreadPerTaskExecutor(
         "disconnectionRequest",
         configuration.getVirtualThreadConfiguration().maxConcurrentThreadsPerExecutor(),

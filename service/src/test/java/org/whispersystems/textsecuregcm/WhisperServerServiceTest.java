@@ -101,10 +101,10 @@ class WhisperServerServiceTest {
   }
 
   @Test
-  void start() throws Exception {
+  void start() {
     // make sure the service nominally starts and responds to health checks
 
-    Client client = EXTENSION.client();
+    @SuppressWarnings("resource") Client client = EXTENSION.client();
 
     try (final Response ping = client.target(
             String.format("http://localhost:%d%s", EXTENSION.getAdminPort(), "/ping"))
@@ -151,10 +151,11 @@ class WhisperServerServiceTest {
   }
 
   @Test
-  void rest() throws Exception {
+  void rest() {
     // test unauthenticated rest
     final long start = System.currentTimeMillis();
 
+    //noinspection resource
     try (final Response whoami = EXTENSION.client().target(
         "http://localhost:%d/v1/accounts/whoami".formatted(EXTENSION.getLocalPort())).request().get()) {
       assertEquals(401, whoami.getStatus());
