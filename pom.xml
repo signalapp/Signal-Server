@@ -584,7 +584,7 @@
         -->
       <id>signalapp-java-image</id>
       <properties>
-        <docker.image>ghcr.io/signalapp/java-images:27-resolute@sha256:df7a3118d7daa7f5fb9dd0c7d5d9caafcef272fef5ba2847b5ca269e0e8fed1b</docker.image>
+        <docker.image>ghcr.io/signalapp/java-images:27-resolute@sha256:c430245e7e0088ee4759cd6ef4ffe5c51c4bb9b28c09138c1ef136c64a0543ad</docker.image>
       </properties>
     </profile>
   </profiles>
