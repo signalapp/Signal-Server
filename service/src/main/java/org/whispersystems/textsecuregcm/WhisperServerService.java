@@ -209,6 +209,7 @@ import org.whispersystems.textsecuregcm.grpc.net.SniMapper;
 import org.whispersystems.textsecuregcm.grpc.net.UnpooledH2ConnectionFactory;
 import org.whispersystems.textsecuregcm.grpc.validators.ValidatorUtils;
 import org.whispersystems.textsecuregcm.jetty.JettyHttpConfigurationCustomizer;
+import org.whispersystems.textsecuregcm.jetty.RequestBodySizeLimitHandler;
 import org.whispersystems.textsecuregcm.keytransparency.KeyTransparencyServiceClient;
 import org.whispersystems.textsecuregcm.limits.CardinalityEstimator;
 import org.whispersystems.textsecuregcm.limits.PushChallengeManager;
@@ -223,6 +224,7 @@ import org.whispersystems.textsecuregcm.mappers.IOExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.IllegalStateExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.ImpossiblePhoneNumberExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.InvalidWebsocketAddressExceptionMapper;
+import org.whispersystems.textsecuregcm.mappers.JettyHttpExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.JsonMappingExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.MfaFailureExceptionMapper;
 import org.whispersystems.textsecuregcm.mappers.NonNormalizedPhoneNumberExceptionMapper;
@@ -1389,6 +1391,9 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
     WebSocketResourceProviderFactory<AuthenticatedDevice> provisioningServlet = new WebSocketResourceProviderFactory<>(
         provisioningEnvironment, AuthenticatedDevice.class, RemoteAddressFilter.REMOTE_ADDRESS_ATTRIBUTE_NAME);
 
+    environment.getApplicationContext().insertHandler(
+        new RequestBodySizeLimitHandler(config.getHttpConfiguration().maxRequestBodySize().toBytes()));
+
     JettyWebSocketServletContainerInitializer.configure(environment.getApplicationContext(),
         (servletContext, container) -> {
           container.addMapping(websocketServletPath, webSocketServlet);
@@ -1443,6 +1448,9 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
       webSocketEnvironment.jersey().register(exceptionMapper);
       provisioningEnvironment.jersey().register(exceptionMapper);
     });
+
+    // this only applies to the HTTP environment
+    environment.jersey().register(new JettyHttpExceptionMapper());
   }
 
   private static void verifyServiceAuth(final List<ServerServiceDefinition> services, final Auth expectedAuthType) {

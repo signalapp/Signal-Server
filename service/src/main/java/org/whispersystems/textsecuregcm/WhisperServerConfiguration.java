@@ -6,6 +6,7 @@ package org.whispersystems.textsecuregcm;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.dropwizard.core.Configuration;
+import io.dropwizard.util.DataSize;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
@@ -42,6 +43,7 @@ import org.whispersystems.textsecuregcm.configuration.GenericZkConfig;
 import org.whispersystems.textsecuregcm.configuration.GooglePlayBillingConfiguration;
 import org.whispersystems.textsecuregcm.configuration.GrpcConfiguration;
 import org.whispersystems.textsecuregcm.configuration.HlrLookupConfiguration;
+import org.whispersystems.textsecuregcm.configuration.HttpConfiguration;
 import org.whispersystems.textsecuregcm.configuration.IdlePrimaryDeviceReminderConfiguration;
 import org.whispersystems.textsecuregcm.configuration.KeyTransparencyServiceConfiguration;
 import org.whispersystems.textsecuregcm.configuration.LinkDeviceSecretConfiguration;
@@ -194,6 +196,11 @@ public class WhisperServerConfiguration extends Configuration {
   @NotNull
   @JsonProperty
   private WebSocketConfiguration webSocket = new WebSocketConfiguration();
+
+  @NotNull
+  @JsonProperty
+  @Valid
+  private HttpConfiguration http = new HttpConfiguration(DataSize.mebibytes(1));
 
   @Valid
   @NotNull
@@ -443,6 +450,10 @@ public class WhisperServerConfiguration extends Configuration {
 
   public WebSocketConfiguration getWebSocketConfiguration() {
     return webSocket;
+  }
+
+  public HttpConfiguration getHttpConfiguration() {
+    return http;
   }
 
   public AttachmentsConfiguration getAttachments() {

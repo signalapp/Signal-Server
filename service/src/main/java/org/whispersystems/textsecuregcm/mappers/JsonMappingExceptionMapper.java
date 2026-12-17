@@ -7,6 +7,10 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 public class JsonMappingExceptionMapper implements ExceptionMapper<JsonMappingException> {
   @Override
   public Response toResponse(final JsonMappingException exception) {
+    if (exception.getCause() instanceof org.eclipse.jetty.http.HttpException httpException) {
+      // likely from RequestBodySizeLimitHandler
+      return Response.status(httpException.getCode()).build();
+    }
     if (exception.getCause() instanceof java.util.concurrent.TimeoutException) {
       return Response.status(Response.Status.REQUEST_TIMEOUT).build();
     }

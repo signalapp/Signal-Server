@@ -77,7 +77,7 @@ public class TestWebsocketListener implements Session.Listener.AutoDemanding {
       responseFutures.put(id, future);
       final byte[] requestBytes = messageFactory.createRequest(
           Optional.of(id), verb, requestPath, headers, body).toByteArray();
-      session.sendBinary(ByteBuffer.wrap(requestBytes), Callback.NOOP);
+      session.sendBinary(ByteBuffer.wrap(requestBytes), Callback.from(() -> {}, future::completeExceptionally));
       return future;
     });
   }

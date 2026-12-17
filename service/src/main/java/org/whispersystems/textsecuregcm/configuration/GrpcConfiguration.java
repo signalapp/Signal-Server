@@ -4,6 +4,7 @@
  */
 package org.whispersystems.textsecuregcm.configuration;
 
+import io.dropwizard.util.DataSize;
 import io.netty.handler.ssl.SslProvider;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
@@ -19,6 +20,7 @@ import java.time.Duration;
 ///                         pings) to keep otherwise idle connections open
 /// @param h2c              If true, listen for plaintext h2c with prior-knowledge
 /// @param sslProvider      The TLS implementation used to terminate TLS. Defaults to `OPENSSL`.
+/// @param maxInboundMessageSize The maximum size of a single inbound gRPC message
 public record GrpcConfiguration(
     @NotNull String bindAddress,
     @NotNull Integer port,
@@ -26,7 +28,8 @@ public record GrpcConfiguration(
     @NotNull Integer websocketPort,
     @NotNull Duration idleTimeout,
     boolean h2c,
-    @NotNull SslProvider sslProvider) {
+    @NotNull SslProvider sslProvider,
+    @NotNull DataSize maxInboundMessageSize) {
 
   public GrpcConfiguration {
     if (bindAddress == null || bindAddress.isEmpty()) {
@@ -40,6 +43,9 @@ public record GrpcConfiguration(
     }
     if (sslProvider == null) {
       sslProvider = SslProvider.OPENSSL;
+    }
+    if (maxInboundMessageSize == null) {
+      maxInboundMessageSize = DataSize.mebibytes(4);
     }
   }
 }
