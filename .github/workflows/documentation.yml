@@ -16,8 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           # setup-java requires gpg
-          sudo apt-get install -y protobuf-compiler gpg
-          pip install sabledocs
+          sudo apt-get install -y gpg
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
@@ -26,10 +25,14 @@ jobs:
       - name: Generate OpenAPI documentation
         run: ./mvnw compile
       - name: Generate gRPC documentation
+        env:
+          # markvincze/sabledocs:0.19.1050
+          SABLEDOCS_IMAGE: markvincze/sabledocs@sha256:1003831504fe9fcceae32dd53dcf58dcc5d2ec65e797d0ca297c23c56d922dbe
         run: |
-          protoc -I service/src/main/proto service/src/main/proto/org/signal/chat/*.proto \
-            -o api-doc/grpc/descriptor.pb --include_source_info
-          cd api-doc/grpc && sabledocs
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src "$SABLEDOCS_IMAGE" sh -ec '
+            protoc -I service/src/main/proto service/src/main/proto/org/signal/chat/*.proto \
+              -o api-doc/grpc/descriptor.pb --include_source_info
+            cd api-doc/grpc && sabledocs'
       - name: Push documentation to gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
