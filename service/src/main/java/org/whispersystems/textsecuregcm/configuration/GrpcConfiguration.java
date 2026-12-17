@@ -20,7 +20,7 @@ import java.time.Duration;
 ///                         pings) to keep otherwise idle connections open
 /// @param h2c              If true, listen for plaintext h2c with prior-knowledge
 /// @param sslProvider      The TLS implementation used to terminate TLS. Defaults to `OPENSSL`.
-/// @param maxInboundMessageSize The maximum size of a single inbound gRPC message
+/// @param maxInboundMessageSize The maximum size of a single inbound gRPC message. Defaults to 2 MiB.
 public record GrpcConfiguration(
     @NotNull String bindAddress,
     @NotNull Integer port,
@@ -45,7 +45,7 @@ public record GrpcConfiguration(
       sslProvider = SslProvider.OPENSSL;
     }
     if (maxInboundMessageSize == null) {
-      maxInboundMessageSize = DataSize.mebibytes(4);
+      maxInboundMessageSize = DataSize.mebibytes(2);
     }
   }
 }

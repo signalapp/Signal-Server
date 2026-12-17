@@ -1229,8 +1229,9 @@ public class WhisperServerService extends Application<WhisperServerConfiguration
         .bossEventLoopGroup(omnibusLocalEventLoopGroup.getEventLoopGroup())
         .workerEventLoopGroup(omnibusLocalEventLoopGroup.getEventLoopGroup())
         .executor(ManagedExecutors.newVirtualThreadPerTaskExecutor("managed-grpc-virtual-thread", environment))
-        .addStreamTracerFactory(new MetricServerStreamTracer.Factory())
-        .decompressorRegistry(DecompressorRegistry.emptyInstance());
+        .maxInboundMessageSize(Math.toIntExact(config.getGrpc().maxInboundMessageSize().toBytes()))
+        .decompressorRegistry(DecompressorRegistry.emptyInstance())
+        .addStreamTracerFactory(new MetricServerStreamTracer.Factory());
     authenticatedServices.forEach(serverBuilder::addService);
     unauthenticatedServices.forEach(serverBuilder::addService);
     final ManagedGrpcServer localGrpcServer = new ManagedGrpcServer(serverBuilder.build());

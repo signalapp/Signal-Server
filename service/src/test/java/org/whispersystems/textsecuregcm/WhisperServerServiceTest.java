@@ -8,14 +8,19 @@ package org.whispersystems.textsecuregcm;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.protobuf.ByteString;
+import com.google.protobuf.UnknownFieldSet;
 import io.dropwizard.testing.ConfigOverride;
 import io.dropwizard.testing.junit5.DropwizardAppExtension;
 import io.dropwizard.testing.junit5.DropwizardExtensionsSupport;
 import io.dropwizard.util.Resources;
 import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import io.grpc.netty.NettyChannelBuilder;
 import io.grpc.stub.MetadataUtils;
 import jakarta.ws.rs.client.Client;
@@ -371,6 +376,18 @@ class WhisperServerServiceTest {
             .build());
 
     assertFalse(response.getAccountExists());
+
+    final int limit = Math.toIntExact(EXTENSION.getConfiguration().getGrpc().maxInboundMessageSize().toBytes());
+    final StatusRuntimeException e = assertThrows(StatusRuntimeException.class, () ->
+        stub.checkAccountExistence(CheckAccountExistenceRequest.newBuilder()
+            .setUnknownFields(UnknownFieldSet.newBuilder()
+                .addField(1000, UnknownFieldSet.Field.newBuilder()
+                    .addLengthDelimited(ByteString.copyFrom(new byte[limit + 1]))
+                    .build())
+                .build())
+            .build()));
+    assertEquals(Status.Code.RESOURCE_EXHAUSTED, e.getStatus().getCode());
+
     channel.shutdownNow();
     channel.awaitTermination(1, TimeUnit.SECONDS);
   }
