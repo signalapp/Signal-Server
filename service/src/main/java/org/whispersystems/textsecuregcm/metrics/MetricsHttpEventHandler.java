@@ -122,9 +122,10 @@ public class MetricsHttpEventHandler extends EventsHandler {
 
   private void onResponseFailure(Request request, int status, Throwable failure) {
 
-    if (failure instanceof org.eclipse.jetty.io.EofException
-        || (failure instanceof java.io.IOException && failure.getCause() instanceof org.eclipse.jetty.io.EofException)) {
-      // the client disconnected early
+    if (failure instanceof org.eclipse.jetty.io.QuietException
+        || (failure instanceof java.io.IOException && failure.getCause() instanceof org.eclipse.jetty.io.QuietException)) {
+      // Several expected exceptions (e.g. EOFException when the client disconnected early, or "Unconsumed" when
+      // RequestBodySizeLimitHandler rejects an oversized request) are QuietExceptions, which we don't need to log
       return;
     }
 
