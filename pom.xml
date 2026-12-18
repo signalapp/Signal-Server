@@ -57,7 +57,7 @@
     <dropwizard.version>5.0.2</dropwizard.version>
     <!-- Note: We use x86_64 builds without AVX instructions enabled (i.e. FoundationDB versions with even-numbered
     patch versions). -->
-    <foundationdb.version>7.3.76</foundationdb.version>
+    <foundationdb.version>7.3.81</foundationdb.version>
     <foundationdb.api-version>730</foundationdb.api-version>
     <foundationdb.client-library-sha256>af099848721d08904ff9e5d38fade0de24d92e86451ea491d9ab5ce84adcf62a</foundationdb.client-library-sha256>
     <google-cloud-libraries.version>26.95.0</google-cloud-libraries.version>
